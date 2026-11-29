@@ -372,3 +372,13 @@ img { max-width: 100%; display: block; }
 .prod-poster-preview{display:flex;align-items:flex-start;gap:1rem;margin-top:.8rem;flex-wrap:wrap}
 .prod-poster-preview img{display:block;width:min(220px,100%);max-height:300px;object-fit:contain;border:1px solid #343b44;border-radius:8px;background:#080a0c}
 .prod-field-hint{display:block;margin-top:.45rem;color:#9aa4af;font-size:.72rem}
+
+
+/* Keyboard visibility: retain a clear focus indicator for keyboard users. */
+html body :is(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid #00c8f5;
+  outline-offset: 3px;
+}
+html body :is(input, textarea, select):focus-visible {
+  border-color: #00c8f5;
+}
