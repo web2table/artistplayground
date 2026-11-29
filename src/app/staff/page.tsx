@@ -59,6 +59,10 @@ export default function StaffDashboardPage() {
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [purchaserName, setPurchaserName] = useState('');
   const [purchaserEmail, setPurchaserEmail] = useState('');
+  const [confirmPurchaserEmail, setConfirmPurchaserEmail] = useState('');
+  const [purchaserIsAttendee, setPurchaserIsAttendee] = useState(false);
+  const [selectedPurchaserAttendee, setSelectedPurchaserAttendee] = useState('');
+  const [purchaserAttendeeMenuOpen, setPurchaserAttendeeMenuOpen] = useState(false);
   const [saleAttendees, setSaleAttendees] = useState<SaleAttendee[]>([{ full_name: '', birth_date: '' }]);
   const [saleLoading, setSaleLoading] = useState(false);
   const [saleMessage, setSaleMessage] = useState('');
@@ -267,7 +271,16 @@ export default function StaffDashboardPage() {
 
   async function submitCashSale(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaleLoading(true); setSaleMessage(''); setSaleReceipt(null);
+    setSaleMessage(''); setSaleReceipt(null);
+    if (purchaserEmail.trim().toLowerCase() !== confirmPurchaserEmail.trim().toLowerCase()) {
+      setSaleMessage('Email addresses do not match. Please enter the same email address in both fields.');
+      return;
+    }
+    if (purchaserIsAttendee && !selectedPurchaserAttendee) {
+      setSaleMessage('Select which attendee is the purchaser.');
+      return;
+    }
+    setSaleLoading(true);
     try {
       const supabase = createSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('staff-box-office', {
@@ -282,7 +295,7 @@ export default function StaffDashboardPage() {
       if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Cash sale failed.');
       setSaleReceipt({ ...data.sale, tickets: data.tickets });
       setSaleMessage('Cash sale recorded and tickets issued.');
-      setPurchaserName(''); setPurchaserEmail(''); setSaleAttendees([{ full_name: '', birth_date: '' }]);
+      setPurchaserName(''); setPurchaserEmail(''); setConfirmPurchaserEmail(''); setPurchaserIsAttendee(false); setSelectedPurchaserAttendee(''); setSaleAttendees([{ full_name: '', birth_date: '' }]);
       const { data: refreshed } = await supabase.functions.invoke('staff-box-office', { body: { action: 'options' } });
       if (refreshed?.ok) setPerformances(refreshed.performances as BoxOfficePerformance[]);
     } catch (err) {
@@ -360,9 +373,15 @@ export default function StaffDashboardPage() {
                   </button>)}
                 </div>}
               </div>
-              <div className="cash-sale-two-col"><div><label htmlFor="purchaser-name">Purchaser name</label><input id="purchaser-name" value={purchaserName} onChange={e => setPurchaserName(e.target.value)} maxLength={120} required /></div><div><label htmlFor="purchaser-email">Purchaser email</label><input id="purchaser-email" type="email" value={purchaserEmail} onChange={e => setPurchaserEmail(e.target.value)} maxLength={254} required /></div></div>
-              <div className="attendee-heading"><strong>Attendees</strong><button type="button" className="outline-button" disabled={saleAttendees.length>=20} onClick={() => setSaleAttendees(rows => [...rows,{full_name:'',birth_date:''}])}>＋ Add ticket</button></div>
-              {saleAttendees.map((attendee,index) => <div className="cash-sale-two-col attendee-row" key={index}><div><label htmlFor={`attendee-name-${index}`}>Attendee {index+1} full name</label><input id={`attendee-name-${index}`} value={attendee.full_name} maxLength={120} onChange={e => setSaleAttendees(rows => rows.map((row,i)=>i===index?{...row,full_name:e.target.value}:row))} required /></div><div><label htmlFor={`attendee-birth-${index}`}>Birthday</label><input id={`attendee-birth-${index}`} type="date" max={new Date().toISOString().slice(0,10)} value={attendee.birth_date} onChange={e => setSaleAttendees(rows => rows.map((row,i)=>i===index?{...row,birth_date:e.target.value}:row))} required /></div>{saleAttendees.length>1 && <button type="button" className="remove-attendee" onClick={() => setSaleAttendees(rows => rows.filter((_,i)=>i!==index))}>Remove</button>}</div>)}
+              <div className="attendee-heading"><strong>Attendees</strong><button type="button" className="outline-button" disabled={saleAttendees.length>=10} onClick={() => setSaleAttendees(rows => rows.length>=10?rows:[...rows,{full_name:'',birth_date:''}])}>＋ Add another ticket</button></div>
+              {saleAttendees.map((attendee,index) => <div className="cash-sale-attendee-card" key={index}><div className="cash-sale-attendee-title"><strong>Ticket {index+1}</strong>{saleAttendees.length>1 && <button type="button" className="remove-attendee" onClick={() => {setSaleAttendees(rows => rows.filter((_,i)=>i!==index));if(selectedPurchaserAttendee===String(index)){setSelectedPurchaserAttendee('');setPurchaserName('');}else if(Number(selectedPurchaserAttendee)>index){setSelectedPurchaserAttendee(String(Number(selectedPurchaserAttendee)-1));}}}>Remove</button>}</div><label htmlFor={`attendee-name-${index}`}>Attendee full name</label><input id={`attendee-name-${index}`} value={attendee.full_name} maxLength={120} onChange={e => {const value=e.target.value;setSaleAttendees(rows => rows.map((row,i)=>i===index?{...row,full_name:value}:row));if(purchaserIsAttendee&&selectedPurchaserAttendee===String(index))setPurchaserName(value);}} required /><label htmlFor={`attendee-birth-${index}`}>Birthday</label><input id={`attendee-birth-${index}`} type="date" max={new Date().toISOString().slice(0,10)} value={attendee.birth_date} onChange={e => setSaleAttendees(rows => rows.map((row,i)=>i===index?{...row,birth_date:e.target.value}:row))} required /></div>)}
+              <section className="cash-sale-purchaser"><div className="cash-sale-purchaser-heading"><span className="cash-sale-step">03</span><div><h3>Purchaser details</h3><p>Your booking confirmation and all tickets will be sent to this email.</p></div></div>
+                <label className="cash-sale-toggle"><input type="checkbox" checked={purchaserIsAttendee} onChange={e=>{const checked=e.target.checked;setPurchaserIsAttendee(checked);setPurchaserAttendeeMenuOpen(false);if(!checked){setSelectedPurchaserAttendee('');setPurchaserName('');}else{setPurchaserName('');setSelectedPurchaserAttendee('');}}}/><span className="cash-sale-toggle-track" aria-hidden="true"><i/></span><span>Purchaser is one of the attendees</span></label>
+                {purchaserIsAttendee && <div className="cash-sale-purchaser-picker"><label>Select attendee to autofill purchaser name</label><div className="cash-sale-picker"><button type="button" className={`cash-sale-picker-trigger${purchaserAttendeeMenuOpen?' is-open':''}`} aria-haspopup="listbox" aria-expanded={purchaserAttendeeMenuOpen} onClick={()=>setPurchaserAttendeeMenuOpen(open=>!open)}><span>{selectedPurchaserAttendee!==''?saleAttendees[Number(selectedPurchaserAttendee)]?.full_name||`Ticket ${Number(selectedPurchaserAttendee)+1}`:'Select an attendee to autofill'}</span><span className="cash-sale-picker-chevron">⌄</span></button>{purchaserAttendeeMenuOpen&&<div className="cash-sale-picker-menu" role="listbox" aria-label="Select purchaser attendee">{saleAttendees.map((attendee,index)=><button type="button" role="option" aria-selected={selectedPurchaserAttendee===String(index)} className="cash-sale-picker-option" key={index} disabled={!attendee.full_name.trim()} onClick={()=>{setSelectedPurchaserAttendee(String(index));setPurchaserName(attendee.full_name);setPurchaserAttendeeMenuOpen(false);}}><strong>{attendee.full_name.trim()||`Ticket ${index+1} — enter attendee name first`}</strong></button>)}</div>}</div></div>}
+                <label htmlFor="purchaser-name">Full name</label><input id="purchaser-name" value={purchaserName} onChange={e=>setPurchaserName(e.target.value)} maxLength={120} required readOnly={purchaserIsAttendee} className={purchaserIsAttendee?'is-autofilled':''}/>
+                <label htmlFor="purchaser-email">Email address</label><input id="purchaser-email" type="email" value={purchaserEmail} onChange={e=>setPurchaserEmail(e.target.value)} maxLength={254} autoComplete="email" required/>
+                <label htmlFor="confirm-purchaser-email">Confirm email address</label><input id="confirm-purchaser-email" type="email" value={confirmPurchaserEmail} onChange={e=>setConfirmPurchaserEmail(e.target.value)} maxLength={254} autoComplete="off" onPaste={e=>e.preventDefault()} onCopy={e=>e.preventDefault()} onCut={e=>e.preventDefault()} required/>
+              </section>
               <div className="cash-sale-total"><span>Cash sale total</span><strong>₱{saleTotal.toLocaleString('en-PH',{minimumFractionDigits:2})}</strong></div>
               <button className="primary-button" type="submit" disabled={saleLoading || !selectedCategory}>{saleLoading?'Recording cash sale…':'Confirm cash received & issue tickets'}</button>
             </form>
