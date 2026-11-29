@@ -13,7 +13,7 @@ type RefundRow = { id:string; booking_reference:string; purchaser_name:string; p
 type OverviewData = {
   generated_at:string;
   metrics:{active_productions:number;upcoming_performances:number;tickets_issued:number;pending_bookings:number;paid_revenue:number};
-  upcoming:{id:string;title:string;starts_at:string;venue_name:string;capacity:number;sold:number;reserved:number;remaining:number;categories:{name:string;sold:number;reserved:number;allocation:number}[]}[];
+  upcoming:{id:string;title:string;starts_at:string;venue_name:string;capacity:number;sold:number;remaining:number;categories:{name:string;sold:number;allocation:number}[]}[];
   recent_bookings:{booking_reference:string;purchaser_name:string;status:string;total_amount:number;currency:string;created_at:string}[];
 };
 type BookingLookup = {
@@ -330,10 +330,10 @@ export default function StaffDashboardPage() {
             <div className="overview-panel">
               <div className="overview-panel-heading"><div><h3>Upcoming performances</h3><p>Ticket inventory by scheduled performance</p></div><a href="#box-office" onClick={()=>setActiveTab('box-office')}>Open box office →</a></div>
               {overview.upcoming.length? <div className="overview-performance-list">{overview.upcoming.map(item=><article className="overview-performance" key={item.id}>
-                <div className="overview-performance-main"><div><strong>{item.title}</strong><span>{new Date(item.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})} · {item.venue_name}</span></div><span className="overview-capacity">{item.sold+item.reserved} / {item.capacity} allocated</span></div>
-                <div className="overview-progress"><span style={{width:(item.capacity?Math.min(100,(item.sold+item.reserved)/item.capacity*100):0)+'%'}}/></div>
-                <div className="overview-performance-foot"><span>{item.sold} sold</span><span>{item.reserved} reserved</span><span>{item.remaining} remaining</span></div>
-                {item.categories.length>1&&<div className="overview-categories">{item.categories.map(cat=><span key={cat.name}>{cat.name}: {cat.sold} sold · {cat.reserved} reserved</span>)}</div>}
+                <div className="overview-performance-main"><div><strong>{item.title}</strong><span>{new Date(item.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})} · {item.venue_name}</span></div><span className="overview-capacity">{item.sold} / {item.capacity} sold</span></div>
+                <div className="overview-progress"><span style={{width:(item.capacity?Math.min(100,item.sold/item.capacity*100):0)+'%'}}/></div>
+                <div className="overview-performance-foot"><span>{item.sold} sold</span><span>{item.remaining} remaining</span></div>
+                {item.categories.length>1&&<div className="overview-categories">{item.categories.map(cat=><span key={cat.name}>{cat.name}: {cat.sold} sold</span>)}</div>}
               </article>)}</div>:<div className="overview-empty">No upcoming published performances. Add a performance in Productions to see it here.</div>}
             </div>
             <div className="overview-panel">
