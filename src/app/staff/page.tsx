@@ -122,12 +122,12 @@ export default function StaffDashboardPage() {
 
   useEffect(()=>{if(activeTab==='overview'&&profile) void loadOverview();},[activeTab,profile]);
 
-  async function loadReports() {
+  async function loadReports(from = reportsFrom, to = reportsTo) {
     setReportsLoading(true); setReportsError('');
     try {
       const supabase = createStaffSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('staff-reports', {
-        body: { from: reportsFrom, to: reportsTo },
+        body: { from, to },
       });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to load reports.');
       setReports(data as StaffReportData);
@@ -460,7 +460,7 @@ export default function StaffDashboardPage() {
           <div className="reports-filters">
             <label>From <input type="date" value={reportsFrom} max={reportsTo || undefined} onChange={e=>setReportsFrom(e.target.value)}/></label>
             <label>To <input type="date" value={reportsTo} min={reportsFrom || undefined} onChange={e=>setReportsTo(e.target.value)}/></label>
-            <button type="button" className="outline-button" onClick={()=>{setReportsFrom('');setReportsTo('');window.setTimeout(()=>void loadReports(),0);}}>All time</button>
+            <button type="button" className="outline-button" onClick={()=>{setReportsFrom('');setReportsTo('');void loadReports('','');}}>All time</button>
             <button type="button" className="primary-button" onClick={()=>void loadReports()} disabled={reportsLoading}>Apply filters</button>
           </div>
           {reportsError && <p className="booking-message reports-error" role="alert">{reportsError}</p>}
