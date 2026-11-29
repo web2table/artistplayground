@@ -55,6 +55,8 @@ export default function StaffDashboardPage() {
   const [boxOfficeError, setBoxOfficeError] = useState('');
   const [selectedPerformance, setSelectedPerformance] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [performanceMenuOpen, setPerformanceMenuOpen] = useState(false);
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [purchaserName, setPurchaserName] = useState('');
   const [purchaserEmail, setPurchaserEmail] = useState('');
   const [saleAttendees, setSaleAttendees] = useState<SaleAttendee[]>([{ full_name: '', birth_date: '' }]);
@@ -336,16 +338,28 @@ export default function StaffDashboardPage() {
           {boxOfficeLoading && <p className="result-muted">Loading published performances…</p>}
           <div className="booking-lookup-panel">
             <form className="cash-sale-form" onSubmit={submitCashSale}>
-              <label htmlFor="sale-performance">Performance</label>
-              <select id="sale-performance" value={selectedPerformance} onChange={e => { setSelectedPerformance(e.target.value); setSelectedCategory(''); }} required>
-                <option value="">Choose a performance</option>
-                {performances.map(p => <option key={p.id} value={p.id}>{p.production_title} · {new Date(p.starts_at).toLocaleString()} · {p.venue_name}</option>)}
-              </select>
-              <label htmlFor="sale-category">Ticket category</label>
-              <select id="sale-category" value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} required disabled={!currentPerformance}>
-                <option value="">Choose a ticket category</option>
-                {currentPerformance?.categories.map(category => <option key={category.id} value={category.id}>{category.name} · ₱{Number(category.price).toLocaleString('en-PH',{minimumFractionDigits:2})} · {category.remaining} remaining</option>)}
-              </select>
+              <label id="sale-performance-label">Performance</label>
+              <div className="cash-sale-picker">
+                <button type="button" className={`cash-sale-picker-trigger${performanceMenuOpen ? ' is-open' : ''}`} aria-labelledby="sale-performance-label" aria-haspopup="listbox" aria-expanded={performanceMenuOpen} onClick={() => { setPerformanceMenuOpen(open => !open); setCategoryMenuOpen(false); }}>
+                  <span>{currentPerformance ? <><strong>{currentPerformance.production_title}</strong><small>{new Date(currentPerformance.starts_at).toLocaleString()} · {currentPerformance.venue_name}</small></> : 'Choose a performance'}</span><span className="cash-sale-picker-chevron">⌄</span>
+                </button>
+                {performanceMenuOpen && <div className="cash-sale-picker-menu" role="listbox" aria-label="Available performances">
+                  {performances.map(p => <button type="button" role="option" aria-selected={selectedPerformance===p.id} className="cash-sale-picker-option" key={p.id} onClick={() => { setSelectedPerformance(p.id); setSelectedCategory(''); setPerformanceMenuOpen(false); }}>
+                    <strong>{p.production_title}</strong><small>{new Date(p.starts_at).toLocaleString()} · {p.venue_name}</small>
+                  </button>)}
+                </div>}
+              </div>
+              <label id="sale-category-label">Ticket category</label>
+              <div className={`cash-sale-picker${!currentPerformance ? ' is-disabled' : ''}`}>
+                <button type="button" className={`cash-sale-picker-trigger${categoryMenuOpen ? ' is-open' : ''}`} aria-labelledby="sale-category-label" aria-haspopup="listbox" aria-expanded={categoryMenuOpen} disabled={!currentPerformance} onClick={() => { setCategoryMenuOpen(open => !open); setPerformanceMenuOpen(false); }}>
+                  <span>{currentPerformance?.categories.find(category => category.id===selectedCategory) ? <><strong>{currentPerformance.categories.find(category => category.id===selectedCategory)?.name}</strong><small>₱{Number(currentPerformance.categories.find(category => category.id===selectedCategory)?.price).toLocaleString('en-PH',{minimumFractionDigits:2})} · {currentPerformance.categories.find(category => category.id===selectedCategory)?.remaining} remaining</small></> : 'Choose a ticket category'}</span><span className="cash-sale-picker-chevron">⌄</span>
+                </button>
+                {categoryMenuOpen && <div className="cash-sale-picker-menu" role="listbox" aria-label="Available ticket categories">
+                  {currentPerformance?.categories.map(category => <button type="button" role="option" aria-selected={selectedCategory===category.id} className="cash-sale-picker-option" key={category.id} onClick={() => { setSelectedCategory(category.id); setCategoryMenuOpen(false); }}>
+                    <strong>{category.name}</strong><small>₱{Number(category.price).toLocaleString('en-PH',{minimumFractionDigits:2})} · {category.remaining} remaining</small>
+                  </button>)}
+                </div>}
+              </div>
               <div className="cash-sale-two-col"><div><label htmlFor="purchaser-name">Purchaser name</label><input id="purchaser-name" value={purchaserName} onChange={e => setPurchaserName(e.target.value)} maxLength={120} required /></div><div><label htmlFor="purchaser-email">Purchaser email</label><input id="purchaser-email" type="email" value={purchaserEmail} onChange={e => setPurchaserEmail(e.target.value)} maxLength={254} required /></div></div>
               <div className="attendee-heading"><strong>Attendees</strong><button type="button" className="outline-button" disabled={saleAttendees.length>=20} onClick={() => setSaleAttendees(rows => [...rows,{full_name:'',birth_date:''}])}>＋ Add ticket</button></div>
               {saleAttendees.map((attendee,index) => <div className="cash-sale-two-col attendee-row" key={index}><div><label htmlFor={`attendee-name-${index}`}>Attendee {index+1} full name</label><input id={`attendee-name-${index}`} value={attendee.full_name} maxLength={120} onChange={e => setSaleAttendees(rows => rows.map((row,i)=>i===index?{...row,full_name:e.target.value}:row))} required /></div><div><label htmlFor={`attendee-birth-${index}`}>Birthday</label><input id={`attendee-birth-${index}`} type="date" max={new Date().toISOString().slice(0,10)} value={attendee.birth_date} onChange={e => setSaleAttendees(rows => rows.map((row,i)=>i===index?{...row,birth_date:e.target.value}:row))} required /></div>{saleAttendees.length>1 && <button type="button" className="remove-attendee" onClick={() => setSaleAttendees(rows => rows.filter((_,i)=>i!==index))}>Remove</button>}</div>)}
