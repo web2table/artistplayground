@@ -248,10 +248,16 @@ export default function BookTicketsPage() {
             onChange={event => setConfirmPurchaserEmail(event.target.value)}
             onPaste={event => event.preventDefault()}
             onDrop={event => event.preventDefault()}
-            aria-describedby="email-confirmation-help"
+            aria-invalid={!!confirmPurchaserEmail && purchaserEmail.trim().toLowerCase() !== confirmPurchaserEmail.trim().toLowerCase()}
+            aria-describedby="email-confirmation-error"
             required
           />
-          {message && <p className="message" role="alert">{message}</p>}
+          {confirmPurchaserEmail && purchaserEmail.trim().toLowerCase() !== confirmPurchaserEmail.trim().toLowerCase() && (
+            <p id="email-confirmation-error" className="email-confirmation-error" role="alert" aria-live="polite">
+              Email addresses do not match. Please enter the same email address in both fields.
+            </p>
+          )}
+          {message && <p className="message" role="alert">{message}</p>
           </form>
         </div>
         <aside className="order-summary"><p className="eyebrow">YOUR ORDER</p><h2>Booking summary</h2><div className="summary-line"><span>Tickets</span><strong>{quantity}</strong></div><div className="summary-line"><span>Category</span><strong>{category?.name || '—'}</strong></div><div className="summary-line"><span>Price each</span><strong>{money(category?.price || 0)}</strong></div><div className="summary-total"><span>Ticket subtotal</span><strong>{money(subtotal)}</strong></div><p>Review your order, then continue to secure payment.</p><button className="checkout" type="submit" form="booking-details-form" disabled={!canSubmit || submitting}>{submitting ? 'Preparing secure checkout…' : 'Continue to payment · ' + money(subtotal)}</button><p className="fine-print">Your tickets are issued only after payment is verified. Any payment method fees are shown by the payment provider before confirmation.</p></aside>
@@ -263,6 +269,7 @@ export default function BookTicketsPage() {
       @media(prefers-reduced-motion:reduce){.payment-toast{animation:none}}
       .category-picker{position:relative;width:100%;z-index:20}
       .purchaser-attendee-picker{z-index:10;margin-bottom:1rem}
+      .email-confirmation-error{margin:-.35rem 0 .8rem;color:#ff7777;font-size:.8rem;line-height:1.4}
       input#purchaser[readonly]{cursor:not-allowed;opacity:.82}
       .attendee-autofill-toggle{display:flex;align-items:center;gap:.7rem;width:fit-content;margin:.35rem 0 1rem;color:#f4f6f8;font-size:.88rem}
       button.attendee-autofill-switch{display:flex;align-items:center;width:2.5rem;height:1.4rem;flex:0 0 auto;padding:2px;border:1px solid #46515c;border-radius:999px;background:#20252b;cursor:pointer;transition:background .18s,border-color .18s}
