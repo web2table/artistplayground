@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { appPath, createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { appPath, createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
 
 export default function SetStaffPasswordPage() {
   const [message, setMessage] = useState('');
@@ -10,7 +10,7 @@ export default function SetStaffPasswordPage() {
   useEffect(() => {
     async function checkSession() {
       try {
-        const supabase = createSupabaseBrowserClient();
+        const supabase = createStaffSupabaseBrowserClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) window.location.replace(appPath('/staff/login/'));
       } catch { setMessage('The authentication service is not configured.'); }
@@ -26,7 +26,7 @@ export default function SetStaffPasswordPage() {
     if (password.length < 10) { setMessage('Use a password with at least 10 characters.'); setBusy(false); return; }
     if (password !== confirmation) { setMessage('The passwords do not match.'); setBusy(false); return; }
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createStaffSupabaseBrowserClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { window.location.replace(appPath('/staff/login/')); return; }
       const { error } = await supabase.auth.updateUser({ password });
