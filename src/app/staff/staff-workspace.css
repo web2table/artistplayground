@@ -1,23 +1,23 @@
 
 /* Styles from src/app/staff/layout.tsx */
 
-        .ap-staff-shell{min-height:100svh;display:grid;grid-template-columns:224px minmax(0,1fr);background:#080a0c;color:#f4f5f7}
-        .ap-staff-sidebar{position:sticky;top:0;height:100svh;min-height:620px;display:flex;flex-direction:column;padding:1.1rem .85rem;background:#0e1013;border-right:1px solid #252a31;z-index:100}
-        .ap-staff-brand{display:flex;align-items:center;gap:.7rem;padding:.35rem .55rem 1.8rem;color:#f4f5f7;text-decoration:none;font-size:.65rem;font-weight:900;letter-spacing:.05em;line-height:1.2}
-        .ap-staff-brand img{width:34px;height:40px;object-fit:contain}
-        .ap-staff-brand small{display:block;margin-top:.3rem;color:#84909d;font-size:.57rem;letter-spacing:.14em}
+        .ap-staff-shell{min-height:100svh;display:grid;grid-template-columns:248px minmax(0,1fr);background:#080a0c;color:#f4f5f7}
+        .ap-staff-sidebar{position:sticky;top:0;height:100svh;min-height:620px;display:flex;flex-direction:column;padding:1.5rem 1rem;background:#0e1013;border-right:1px solid #252a31;z-index:100}
+        .ap-staff-brand{display:flex;align-items:center;gap:.75rem;padding:.4rem .5rem 2.2rem;color:#f4f5f7;text-decoration:none;font-size:.72rem;font-weight:800;letter-spacing:.08em;line-height:1.2}
+        .ap-staff-brand-mark{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #00a8d6;border-radius:10px;color:#f5e900;font-weight:900;font-size:.9rem}
+        .ap-staff-brand small{display:block;margin-top:.3rem;color:#818894;font-size:.65rem;letter-spacing:.12em}
         .ap-staff-menu-toggle{display:none}
-        .ap-staff-nav{display:flex;flex-direction:column;gap:.18rem;flex:1}
-        .ap-staff-nav-label{margin:1.05rem .55rem .45rem;color:#687583;font-size:.58rem;font-weight:800;letter-spacing:.16em}
-        .ap-staff-nav a{display:flex;align-items:center;gap:.7rem;padding:.72rem .7rem;border-radius:7px;color:#b9c3ce;text-decoration:none;font-size:.75rem;transition:background .15s,color .15s}
-        .ap-staff-nav a>span{width:15px;text-align:center;color:#8ba1b1}
-        .ap-staff-nav a:hover,.ap-staff-nav a.active{background:#192930;color:#58d8f5}
-        .ap-staff-nav a.active>span{color:#58d8f5}
-        .ap-staff-account{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:.1rem .55rem;padding:.9rem .2rem .1rem;border-top:1px solid #252a31}
-        .ap-staff-avatar{grid-row:span 1;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#1b3039;color:#62d7f5;font-size:.75rem;font-weight:800}
-        .ap-staff-account-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.7rem;font-weight:800}
-        .ap-staff-account-name small{display:block;margin-top:.2rem;color:#7f8996;font-size:.62rem;font-weight:400}
-        .ap-staff-account button{grid-column:1/-1;width:100%;margin-top:.7rem;padding:.65rem;border:1px solid #39414b;border-radius:7px;background:#151a20;color:#dce2e9;font:inherit;font-size:.74rem;cursor:pointer}
+        .ap-staff-nav{display:flex;flex-direction:column;gap:0;flex:1}
+        .ap-staff-nav-label{margin:1.05rem .65rem .45rem;color:#737b87;font-size:.65rem;font-weight:800;letter-spacing:.16em}
+        .ap-staff-nav a{display:flex;align-items:center;gap:.7rem;padding:.8rem .75rem;border:1px solid transparent;border-radius:8px;color:#e5e7eb;text-decoration:none;font-size:.85rem;transition:background .15s,color .15s}
+        .ap-staff-nav a>span{width:18px;text-align:center;color:#8ba1b1}
+        .ap-staff-nav a:hover,.ap-staff-nav a.active{background:#19242b;color:#55d5f5;border:1px solid #174052}
+        .ap-staff-nav a.active>span{color:#55d5f5}
+        .ap-staff-account{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;padding:1rem .5rem 0;border-top:1px solid #25282e}
+        .ap-staff-avatar{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#24313a;color:#7ee1ff;font-size:.7rem;font-weight:800}
+        .ap-staff-account-name{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem;font-weight:700}
+        .ap-staff-account-name small{display:block;margin-top:.3rem;color:#818894;font-size:.65rem;font-weight:400;letter-spacing:.02em}
+        .ap-staff-account button{flex:0 0 100%;width:100%;margin-top:.15rem;padding:.65rem;border:1px solid #343942;border-radius:7px;background:#171a1f;color:#d8dce2;font:inherit;font-size:.74rem;cursor:pointer}
         .ap-staff-page{min-width:0;min-height:100svh}
         .staff-main,.prod-main{width:100%;max-width:1500px;box-sizing:border-box;margin:0 auto;padding:2rem clamp(1.2rem,3vw,3rem);min-width:0}
         @media(max-width:760px){
