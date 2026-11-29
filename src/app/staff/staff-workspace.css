@@ -205,6 +205,13 @@
 
 /* Production and performance reporting */
 .reports-heading{align-items:center}
+.reports-heading-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.reports-heading-actions button{min-height:38px;padding:.55rem .9rem;border:1px solid #39414b;border-radius:7px;background:#151a20;color:#dce2e9;font:inherit;font-size:.72rem;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.reports-heading-actions button:hover:not(:disabled){background:#1c2730;border-color:#4b6574;color:#fff}
+.reports-heading-actions button:focus-visible{outline:2px solid #28c7ed;outline-offset:2px}
+.reports-heading-actions button:disabled{opacity:.5;cursor:not-allowed}
+.reports-heading-actions button.reports-export-button{background:#12303a;border-color:#176078;color:#67ddf8}
+.reports-heading-actions button.reports-export-button:hover:not(:disabled){background:#174252;border-color:#2584a0;color:#fff}
 .reports-filters{display:flex;align-items:end;flex-wrap:wrap;gap:.7rem;padding:1rem;background:#101317;border:1px solid #282e36;border-radius:9px}
 .reports-filters label{display:grid;gap:.35rem;color:#9ba6b2;font-size:.68rem}
 .reports-filters input{min-height:38px;min-width:155px;padding:.5rem .65rem;border:1px solid #343c46;border-radius:6px;background:#0b0e12;color:#e9edf2;font:inherit;color-scheme:dark}
@@ -238,6 +245,6 @@
 .reports-footnote{margin:1rem 0;color:#788491;font-size:.66rem;line-height:1.55}
 .reports-error{color:#ff9d9d}
 @media(max-width:1050px){.reports-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:760px){.reports-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.reports-grid{grid-template-columns:minmax(0,1fr)}.reports-secondary-metrics{grid-template-columns:minmax(0,1fr)}.reports-filters{align-items:stretch}.reports-filters label{flex:1 1 140px}.reports-filters button{flex:1 1 auto}}
+@media(max-width:760px){.reports-heading-actions{width:100%}.reports-heading-actions button{flex:1}.reports-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.reports-grid{grid-template-columns:minmax(0,1fr)}.reports-secondary-metrics{grid-template-columns:minmax(0,1fr)}.reports-filters{align-items:stretch}.reports-filters label{flex:1 1 140px}.reports-filters button{flex:1 1 auto}}
 
 /* Sidebar parity refresh: keep the management rail aligned with system admin. */
