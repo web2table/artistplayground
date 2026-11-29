@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { appPath, createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { appPath, createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
 import './staff-workspace.css';
 
 export default function StaffLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -20,7 +20,7 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
     async function verifyManagementSession() {
       setAuthError('');
       try {
-        const supabase = createSupabaseBrowserClient();
+        const supabase = createStaffSupabaseBrowserClient();
         const { data: { user }, error: authError } = await supabase.auth.getUser();
         if (authError && authError.name !== 'AuthSessionMissingError') throw authError;
         if (!user) {
@@ -61,7 +61,7 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
   }, []);
 
   async function signOut() {
-    const supabase = createSupabaseBrowserClient();
+    const supabase = createStaffSupabaseBrowserClient();
     await supabase.auth.signOut();
     window.location.replace(appPath('/staff/login/'));
   }
