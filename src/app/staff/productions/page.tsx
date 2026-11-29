@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { appPath, createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { appPath, createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
 
 type Category = { id: string; name: string; price: number; allocation: number; reserved_count: number; sold_count: number; active: boolean };
 type Performance = { id: string; starts_at: string; doors_open_at: string | null; venue_name: string; venue_address: string | null; capacity: number; status: string; ticket_categories: Category[] };
@@ -96,7 +96,7 @@ export default function StaffProductionsPage() {
   const [newCategories, setNewCategories] = useState([{ name: 'General Admission', price: '100', allocation: '50' }]);
 
   const invoke = async (body: Record<string, unknown>) => {
-    const supabase = createSupabaseBrowserClient();
+    const supabase = createStaffSupabaseBrowserClient();
     const { data, error } = await supabase.functions.invoke('manage-productions', { body });
     if (error || !data?.ok) throw new Error(data?.error || error?.message || 'The request could not be completed.');
     return data;
@@ -114,7 +114,7 @@ export default function StaffProductionsPage() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createStaffSupabaseBrowserClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { window.location.replace(appPath('/staff/login/')); return; }
       const { data: profile, error } = await supabase.from('staff_profiles').select('active').eq('user_id', user.id).maybeSingle();
@@ -129,7 +129,7 @@ export default function StaffProductionsPage() {
     if (file.size > 8 * 1024 * 1024) { setError('Poster image must be 8 MB or smaller.'); return; }
     setPosterUploading(true); setError(''); setMessage('');
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createStaffSupabaseBrowserClient();
       const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
       const path = 'shows/' + crypto.randomUUID() + '.' + extension;
       const { error: uploadError } = await supabase.storage.from('production-posters').upload(path, file, { contentType: file.type, cacheControl: '3600', upsert: false });
