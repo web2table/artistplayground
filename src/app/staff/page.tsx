@@ -51,6 +51,8 @@ export default function StaffDashboardPage() {
   const [bookingMessage, setBookingMessage] = useState('');
   const [bookingResult, setBookingResult] = useState<BookingLookup | null>(null);
   const [performances, setPerformances] = useState<BoxOfficePerformance[]>([]);
+  const [boxOfficeLoading, setBoxOfficeLoading] = useState(false);
+  const [boxOfficeError, setBoxOfficeError] = useState('');
   const [selectedPerformance, setSelectedPerformance] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [purchaserName, setPurchaserName] = useState('');
@@ -99,6 +101,32 @@ export default function StaffDashboardPage() {
   }
 
   useEffect(()=>{if(activeTab==='overview'&&profile) void loadOverview();},[activeTab,profile]);
+
+  async function loadBoxOfficeOptions() {
+    setBoxOfficeLoading(true);
+    setBoxOfficeError('');
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { data, error } = await supabase.functions.invoke('staff-box-office', { body: { action: 'options' } });
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to load available performances.');
+      const available = (data.performances ?? []) as BoxOfficePerformance[];
+      setPerformances(available);
+      setSelectedPerformance(current => available.some(p => p.id === current) ? current : '');
+      setSelectedCategory(current => available.some(p => p.categories.some(category => category.id === current)) ? current : '');
+    } catch (err) {
+      setPerformances([]);
+      setSelectedPerformance('');
+      setSelectedCategory('');
+      setBoxOfficeError(err instanceof Error ? err.message : 'Unable to load available performances.');
+    } finally {
+      setBoxOfficeLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (activeTab === 'box-office' && profile) void loadBoxOfficeOptions();
+  }, [activeTab, profile]);
+
 
   async function searchBooking(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -303,7 +331,9 @@ export default function StaffDashboardPage() {
         </section>}
 
 {activeTab === 'box-office' &&         <section className="staff-section" id="box-office">
-          <div className="section-heading"><div><h2>Box office · Cash sale</h2><p>Record an in-person cash purchase and issue tickets against live inventory.</p></div></div>
+          <div className="section-heading"><div><h2>Box office · Cash sale</h2><p>Record an in-person cash purchase and issue tickets against live inventory.</p></div><button type="button" className="outline-button" onClick={() => void loadBoxOfficeOptions()} disabled={boxOfficeLoading}>{boxOfficeLoading ? 'Loading…' : '↻ Refresh performances'}</button></div>
+          {boxOfficeError && <div className="staff-error" role="alert">{boxOfficeError}</div>}
+          {boxOfficeLoading && <p className="result-muted">Loading published performances…</p>}
           <div className="booking-lookup-panel">
             <form className="cash-sale-form" onSubmit={submitCashSale}>
               <label htmlFor="sale-performance">Performance</label>
@@ -324,7 +354,7 @@ export default function StaffDashboardPage() {
             </form>
             {saleMessage && <p className="booking-message" role="status">{saleMessage}</p>}
             {saleReceipt && <div className="sale-receipt"><div className="result-label">SALE CONFIRMED</div><h3>{saleReceipt.booking_reference}</h3><p>{saleReceipt.ticket_count} ticket(s) · ₱{Number(saleReceipt.subtotal).toLocaleString('en-PH',{minimumFractionDigits:2})}</p>{saleReceipt.tickets.map(ticket=><div className="payment-result" key={ticket.ticket_reference}><span>{ticket.attendee_name}</span><strong>{ticket.ticket_reference}</strong></div>)}</div>}
-            {!performances.length && <p className="result-muted">No published upcoming performances with available ticket inventory are open for box-office sales.</p>}
+            {!boxOfficeLoading && !boxOfficeError && !performances.length && <p className="result-muted">No published upcoming performances with available ticket inventory are open for box-office sales.</p>}
           </div>
         </section>}
 {activeTab === 'scanner' && <section className="staff-section" id="scanner">
