@@ -339,7 +339,7 @@ export default function StaffDashboardPage() {
           <div className="booking-lookup-panel">
             <form className="cash-sale-form" onSubmit={submitCashSale}>
               <label id="sale-performance-label">Performance</label>
-              <div className="cash-sale-picker">
+              <div className="cash-sale-picker" data-picker-version="2">
                 <button type="button" className={`cash-sale-picker-trigger${performanceMenuOpen ? ' is-open' : ''}`} aria-labelledby="sale-performance-label" aria-haspopup="listbox" aria-expanded={performanceMenuOpen} onClick={() => { setPerformanceMenuOpen(open => !open); setCategoryMenuOpen(false); }}>
                   <span>{currentPerformance ? <><strong>{currentPerformance.production_title}</strong><small>{new Date(currentPerformance.starts_at).toLocaleString()} · {currentPerformance.venue_name}</small></> : 'Choose a performance'}</span><span className="cash-sale-picker-chevron">⌄</span>
                 </button>
@@ -350,7 +350,7 @@ export default function StaffDashboardPage() {
                 </div>}
               </div>
               <label id="sale-category-label">Ticket category</label>
-              <div className={`cash-sale-picker${!currentPerformance ? ' is-disabled' : ''}`}>
+              <div className={`cash-sale-picker${!currentPerformance ? ' is-disabled' : ''}`} data-picker-version="2">
                 <button type="button" className={`cash-sale-picker-trigger${categoryMenuOpen ? ' is-open' : ''}`} aria-labelledby="sale-category-label" aria-haspopup="listbox" aria-expanded={categoryMenuOpen} disabled={!currentPerformance} onClick={() => { setCategoryMenuOpen(open => !open); setPerformanceMenuOpen(false); }}>
                   <span>{currentPerformance?.categories.find(category => category.id===selectedCategory) ? <><strong>{currentPerformance.categories.find(category => category.id===selectedCategory)?.name}</strong><small>₱{Number(currentPerformance.categories.find(category => category.id===selectedCategory)?.price).toLocaleString('en-PH',{minimumFractionDigits:2})} · {currentPerformance.categories.find(category => category.id===selectedCategory)?.remaining} remaining</small></> : 'Choose a ticket category'}</span><span className="cash-sale-picker-chevron">⌄</span>
                 </button>
