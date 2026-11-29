@@ -234,7 +234,7 @@ export default function BookTicketsPage() {
             </>
           )}
           <label htmlFor="purchaser">Full name</label>
-          <input id="purchaser" autoComplete="name" value={purchaserName} onChange={event => setPurchaserName(event.target.value)} required minLength={2} />
+          <input id="purchaser" autoComplete="name" value={purchaserName} onChange={event => setPurchaserName(event.target.value)} readOnly={useAttendeeAsPurchaser} required minLength={2} />
           <label htmlFor="email">Email address</label>
           <input id="email" type="email" autoComplete="email" value={purchaserEmail} onChange={event => setPurchaserEmail(event.target.value)} required />
           {message && <p className="message" role="alert">{message}</p>}
@@ -249,6 +249,7 @@ export default function BookTicketsPage() {
       @media(prefers-reduced-motion:reduce){.payment-toast{animation:none}}
       .category-picker{position:relative;width:100%;z-index:20}
       .purchaser-attendee-picker{z-index:10;margin-bottom:1rem}
+      input#purchaser[readonly]{cursor:not-allowed;opacity:.82}
       .attendee-autofill-toggle{display:flex;align-items:center;gap:.7rem;width:fit-content;margin:.35rem 0 1rem;color:#f4f6f8;font-size:.88rem}
       button.attendee-autofill-switch{display:flex;align-items:center;width:2.5rem;height:1.4rem;flex:0 0 auto;padding:2px;border:1px solid #46515c;border-radius:999px;background:#20252b;cursor:pointer;transition:background .18s,border-color .18s}
       .attendee-autofill-switch span{display:block;width:1rem;height:1rem;border-radius:50%;background:#a2adb7;transform:translateX(0);transition:transform .18s,background .18s}
