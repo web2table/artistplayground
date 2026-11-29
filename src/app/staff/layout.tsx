@@ -28,11 +28,15 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
           return;
         }
         const { data, error } = await supabase.from('staff_profiles')
-          .select('display_name,active').eq('user_id', user.id).maybeSingle();
+          .select('display_name,active,role').eq('user_id', user.id).maybeSingle();
         if (error) throw error;
-        if (!data?.active) {
+        if (!data?.active || !['staff', 'system_admin'].includes(data.role)) {
           await supabase.auth.signOut();
           window.location.replace(appPath('/staff/login/?error=unauthorized'));
+          return;
+        }
+        if (data.role === 'system_admin') {
+          window.location.replace(appPath('/admin/'));
           return;
         }
         if (active) {
