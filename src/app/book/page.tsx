@@ -19,6 +19,7 @@ export default function BookTicketsPage() {
   const [purchaserAttendeeMenuOpen, setPurchaserAttendeeMenuOpen] = useState(false);
   const [useAttendeeAsPurchaser, setUseAttendeeAsPurchaser] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  const [ticketLimitMessage, setTicketLimitMessage] = useState('');
   const [purchaserName, setPurchaserName] = useState('');
   const [purchaserEmail, setPurchaserEmail] = useState('');
   const [confirmPurchaserEmail, setConfirmPurchaserEmail] = useState('');
@@ -164,11 +165,24 @@ export default function BookTicketsPage() {
             <input id={'attendee-birthday-' + index} type="date" max={new Date().toISOString().slice(0, 10)} value={person.birth_date} onChange={event => setAttendees(current => current.map((item, i) => i === index ? { ...item, birth_date: event.target.value } : item))} required />
           </div>)}
           <div className="add-ticket-row">
-            <button type="button" className="add-ticket" onClick={() => setQuantity(current => Math.min(maxQuantity, current + 1))} disabled={quantity >= maxQuantity}>
+            <button
+              type="button"
+              className="add-ticket"
+              onClick={() => {
+                if (quantity >= 10) {
+                  setTicketLimitMessage('A maximum of 10 tickets can be booked per transaction.');
+                  return;
+                }
+                if (quantity >= (category?.remaining || 0)) return;
+                setTicketLimitMessage('');
+                setQuantity(current => Math.min(maxQuantity, current + 1));
+              }}
+              disabled={quantity >= (category?.remaining || 0) && quantity < 10}
+            >
               <span aria-hidden="true">＋</span> Add another ticket
             </button>
-            <span className="ticket-count">{quantity} of {maxQuantity} tickets selected</span>
           </div>
+          {ticketLimitMessage && <p className="ticket-limit-message" role="alert">{ticketLimitMessage}</p>}
           <div className="step"><span>03</span><div><h2>Purchaser details</h2><p>Your booking confirmation and all tickets will be sent to this email.</p></div></div>
           <div className="attendee-autofill-toggle">
             <button
@@ -269,6 +283,7 @@ export default function BookTicketsPage() {
       @media(prefers-reduced-motion:reduce){.payment-toast{animation:none}}
       .category-picker{position:relative;width:100%;z-index:20}
       .purchaser-attendee-picker{z-index:10;margin-bottom:1rem}
+      .ticket-limit-message{margin:.55rem 0 1rem;color:#ff7777;font-size:.82rem;line-height:1.45}
       .email-confirmation-error{display:block;position:relative;clear:both;margin:.55rem 0 1rem;padding:0;color:#ff7777;font-size:.8rem;line-height:1.5;overflow-wrap:anywhere}
       input#purchaser[readonly]{cursor:not-allowed;opacity:.82}
       .attendee-autofill-toggle{display:flex;align-items:center;gap:.7rem;width:fit-content;margin:.35rem 0 1rem;color:#f4f6f8;font-size:.88rem}
