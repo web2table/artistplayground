@@ -153,8 +153,10 @@ export default function AdminDashboardPage() {
   }, [loadStaff, loadOverview, loadOperations, loadMaintenance]);
 
   async function inviteStaff(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setInviteBusy(true); setNotice('');
-    const form = new FormData(event.currentTarget);
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    setInviteBusy(true); setNotice('');
+    const form = new FormData(formElement);
     const email = String(form.get('email') ?? '').trim().toLowerCase();
     const display_name = String(form.get('display_name') ?? '').trim();
     const role = String(form.get('role') ?? 'staff');
@@ -163,7 +165,7 @@ export default function AdminDashboardPage() {
       const { data, error } = await supabase.functions.invoke('provision-staff', { body: { email, display_name, role } });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Invitation failed.');
       notify(`Invitation sent to ${email}.`);
-      (event.currentTarget as HTMLFormElement).reset();
+      formElement.reset();
       await loadStaff();
     } catch (error) { notify(error instanceof Error ? error.message : 'Invitation failed.', 'error'); }
     finally { setInviteBusy(false); }
