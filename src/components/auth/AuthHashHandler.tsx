@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { appPath } from '@/lib/supabase/browser';
 
 export default function AuthHashHandler() {
@@ -16,7 +16,7 @@ export default function AuthHashHandler() {
 
     if (!accessToken || !refreshToken) return;
 
-    const supabase = createSupabaseBrowserClient();
+    const supabase = createStaffSupabaseBrowserClient();
     void (async () => {
       const { error } = await supabase.auth.setSession({
         access_token: accessToken,
