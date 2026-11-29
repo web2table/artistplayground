@@ -16,6 +16,7 @@ export default function BookTicketsPage() {
   const [showBookingForm, setShowBookingForm] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
+  const [purchaserAttendeeMenuOpen, setPurchaserAttendeeMenuOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [purchaserName, setPurchaserName] = useState('');
   const [purchaserEmail, setPurchaserEmail] = useState('');
@@ -167,20 +168,50 @@ export default function BookTicketsPage() {
             <span className="ticket-count">{quantity} of {maxQuantity} tickets selected</span>
           </div>
           <div className="step"><span>03</span><div><h2>Purchaser details</h2><p>Your booking confirmation and all tickets will be sent to this email.</p></div></div>
-          <label htmlFor="purchaser-attendee">Use an attendee&apos;s name (optional)</label>
-          <select
-            id="purchaser-attendee"
-            value=""
-            onChange={event => {
-              const attendee = attendees[Number(event.target.value)];
-              if (attendee?.full_name.trim()) setPurchaserName(attendee.full_name.trim());
+          <label id="purchaser-attendee-label">Use an attendee&apos;s name (optional)</label>
+          <div
+            className="category-picker purchaser-attendee-picker"
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPurchaserAttendeeMenuOpen(false);
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Escape') setPurchaserAttendeeMenuOpen(false);
             }}
           >
-            <option value="">Select an attendee to autofill</option>
-            {attendees.map((person, index) => person.full_name.trim() ? (
-              <option key={index} value={index}>Ticket {index + 1} · {person.full_name.trim()}</option>
-            ) : null)}
-          </select>
+            <button
+              type="button"
+              className={`category-picker-trigger ${purchaserAttendeeMenuOpen ? 'is-open' : ''}`}
+              aria-labelledby="purchaser-attendee-label"
+              aria-haspopup="listbox"
+              aria-expanded={purchaserAttendeeMenuOpen}
+              onClick={() => setPurchaserAttendeeMenuOpen(open => !open)}
+            >
+              <span>Select an attendee to autofill</span>
+              <span className="category-picker-chevron" aria-hidden="true">⌄</span>
+            </button>
+            {purchaserAttendeeMenuOpen && (
+              <div className="category-picker-options" role="listbox" aria-labelledby="purchaser-attendee-label">
+                {attendees.map((person, index) => person.full_name.trim() ? (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={purchaserName === person.full_name.trim()}
+                    key={index}
+                    className={`category-picker-option ${purchaserName === person.full_name.trim() ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      setPurchaserName(person.full_name.trim());
+                      setPurchaserAttendeeMenuOpen(false);
+                    }}
+                  >
+                    <span>Ticket {index + 1} · {person.full_name.trim()}</span>
+                  </button>
+                ) : null)}
+                {!attendees.some(person => person.full_name.trim()) && (
+                  <p className="purchaser-attendee-empty">Enter an attendee name above to see it here.</p>
+                )}
+              </div>
+            )}
+          </div>
           <label htmlFor="purchaser">Full name</label>
           <input id="purchaser" autoComplete="name" value={purchaserName} onChange={event => setPurchaserName(event.target.value)} required minLength={2} />
           <label htmlFor="email">Email address</label>
@@ -196,6 +227,8 @@ export default function BookTicketsPage() {
       @keyframes payment-toast-in{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}
       @media(prefers-reduced-motion:reduce){.payment-toast{animation:none}}
       .category-picker{position:relative;width:100%;z-index:20}
+      .purchaser-attendee-picker{z-index:10;margin-bottom:1rem}
+      .purchaser-attendee-empty{margin:0;padding:.8rem;color:#a2adb7;font-size:.8rem}
       .category-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:.8rem;width:100%;min-height:48px;padding:.8rem .9rem;border:1px solid #39434e;border-radius:9px;background:#11161c;color:#f2f6f8;text-align:left;font:inherit;font-size:.88rem;cursor:pointer}
       .category-picker-trigger:hover,.category-picker-trigger.is-open{border-color:#00c8f5;box-shadow:0 0 0 2px rgba(0,200,245,.1)}
       .category-picker-trigger>span:first-child{min-width:0;overflow-wrap:anywhere}
