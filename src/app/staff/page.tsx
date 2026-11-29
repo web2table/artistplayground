@@ -16,6 +16,15 @@ type OverviewData = {
   upcoming:{id:string;title:string;starts_at:string;venue_name:string;capacity:number;sold:number;remaining:number;categories:{name:string;sold:number;allocation:number}[]}[];
   recent_bookings:{booking_reference:string;purchaser_name:string;status:string;total_amount:number;currency:string;created_at:string}[];
 };
+type StaffReportData = {
+  generated_at: string;
+  filters: { from: string; to: string };
+  metrics: { paid_revenue: number; successful_refunds: number; net_revenue: number; paid_transactions: number; tickets_sold: number; admissions: number; completed_show_attendance_rate: number | null; completed_show_tickets: number; completed_show_admissions: number; pending_bookings: number };
+  payment_methods: { method: string; transactions: number; amount: number }[];
+  productions: { production_id: string; title: string; tickets_sold: number; ticket_value: number; admissions: number }[];
+  performances: { id: string; title: string; starts_at: string; venue_name: string; status: string; tickets_sold: number; ticket_value: number; admissions: number }[];
+};
+
 type BookingLookup = {
   booking: { booking_reference: string; purchaser_name: string; purchaser_email: string; status: string; currency: string; subtotal: number; total_amount: number; created_at: string; confirmed_at: string | null };
   tickets: { ticket_reference: string; status: string; attendee_name: string; category: string; performance: { starts_at: string; venue_name: string; status: string } | null }[];
@@ -67,6 +76,11 @@ export default function StaffDashboardPage() {
   const [saleLoading, setSaleLoading] = useState(false);
   const [saleMessage, setSaleMessage] = useState('');
   const [saleReceipt, setSaleReceipt] = useState<{ booking_reference: string; ticket_count: number; subtotal: number; tickets: { ticket_reference: string; attendee_name: string }[] } | null>(null);
+  const [reports, setReports] = useState<StaffReportData | null>(null);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsError, setReportsError] = useState('');
+  const [reportsFrom, setReportsFrom] = useState('');
+  const [reportsTo, setReportsTo] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -107,6 +121,25 @@ export default function StaffDashboardPage() {
   }
 
   useEffect(()=>{if(activeTab==='overview'&&profile) void loadOverview();},[activeTab,profile]);
+
+  async function loadReports() {
+    setReportsLoading(true); setReportsError('');
+    try {
+      const supabase = createStaffSupabaseBrowserClient();
+      const { data, error } = await supabase.functions.invoke('staff-reports', {
+        body: { from: reportsFrom, to: reportsTo },
+      });
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to load reports.');
+      setReports(data as StaffReportData);
+    } catch (err) {
+      setReportsError(err instanceof Error ? err.message : 'Unable to load reports.');
+    } finally {
+      setReportsLoading(false);
+    }
+  }
+
+  useEffect(() => { if (activeTab === 'reports' && profile) void loadReports(); }, [activeTab, profile]);
+
 
   async function loadBoxOfficeOptions() {
     setBoxOfficeLoading(true);
@@ -419,7 +452,49 @@ export default function StaffDashboardPage() {
             </div>}
           </div>
         </section>}
-{activeTab === 'reports' &&         <section className="staff-section" id="reports"><div className="workflow-note"><span>▥</span><div><strong>Production &amp; performance reports</strong><p>Review ticket sales, revenue, payment status, and admissions by production or individual performance. Reporting tools will appear here as they are connected.</p></div></div></section>}
+{activeTab === 'reports' && <section className="staff-section" id="reports">
+          <div className="section-heading reports-heading">
+            <div><h2>Production &amp; performance reports</h2><p>Track paid revenue, ticket sales, and recorded admissions from actual booking and scanner transactions.</p></div>
+            <button type="button" className="outline-button" onClick={()=>void loadReports()} disabled={reportsLoading}>{reportsLoading?'Refreshing…':'Refresh reports'}</button>
+          </div>
+          <div className="reports-filters">
+            <label>From <input type="date" value={reportsFrom} max={reportsTo || undefined} onChange={e=>setReportsFrom(e.target.value)}/></label>
+            <label>To <input type="date" value={reportsTo} min={reportsFrom || undefined} onChange={e=>setReportsTo(e.target.value)}/></label>
+            <button type="button" className="outline-button" onClick={()=>{setReportsFrom('');setReportsTo('');window.setTimeout(()=>void loadReports(),0);}}>All time</button>
+            <button type="button" className="primary-button" onClick={()=>void loadReports()} disabled={reportsLoading}>Apply filters</button>
+          </div>
+          {reportsError && <p className="booking-message reports-error" role="alert">{reportsError}</p>}
+          {reportsLoading && !reports && <p className="result-muted">Loading sales and attendance data…</p>}
+          {reports && <>
+            <p className="reports-updated">Data generated {new Date(reports.generated_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})} · {reports.filters.from || reports.filters.to ? `Filtered period: ${reports.filters.from || 'Beginning'} to ${reports.filters.to || 'Today'}` : 'All recorded activity'}</p>
+            <div className="overview-metrics reports-metrics">
+              <article className="overview-metric overview-revenue"><span>Net revenue</span><strong>₱{Number(reports.metrics.net_revenue).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong><small>Paid transactions less successful refunds</small></article>
+              <article className="overview-metric"><span>Paid revenue</span><strong>₱{Number(reports.metrics.paid_revenue).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong><small>{reports.metrics.paid_transactions} verified paid transactions</small></article>
+              <article className="overview-metric"><span>Tickets sold</span><strong>{reports.metrics.tickets_sold.toLocaleString('en-PH')}</strong><small>Issued and valid tickets in period</small></article>
+              <article className="overview-metric"><span>Admissions</span><strong>{reports.metrics.admissions.toLocaleString('en-PH')}</strong><small>Attendees recorded by ticket scanner</small></article>
+              <article className="overview-metric"><span>Attendance rate</span><strong>{reports.metrics.completed_show_attendance_rate===null?'—':`${reports.metrics.completed_show_attendance_rate}%`}</strong><small>{reports.metrics.completed_show_admissions} admitted / {reports.metrics.completed_show_tickets} tickets for completed shows</small></article>
+            </div>
+            <div className="reports-secondary-metrics">
+              <div><span>Successful refunds</span><strong>₱{Number(reports.metrics.successful_refunds).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong></div>
+              <div><span>Pending bookings</span><strong>{reports.metrics.pending_bookings.toLocaleString('en-PH')}</strong></div>
+            </div>
+            <div className="reports-grid">
+              <section className="overview-panel">
+                <div className="overview-panel-heading"><div><h3>Payment methods</h3><p>Verified paid transactions only</p></div></div>
+                {reports.payment_methods.length ? reports.payment_methods.map(method=><div className="reports-payment-row" key={method.method}><div><strong>{method.method==='paymongo'?'PayMongo':method.method.toUpperCase()}</strong><small>{method.transactions} transaction(s)</small></div><strong>₱{Number(method.amount).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong></div>) : <p className="result-muted">No paid transactions in this period.</p>}
+              </section>
+              <section className="overview-panel">
+                <div className="overview-panel-heading"><div><h3>Production performance</h3><p>Ticket face value, sales volume, and admissions</p></div></div>
+                {reports.productions.length ? reports.productions.map(item=><article className="reports-production-row" key={item.production_id}><div><strong>{item.title}</strong><span>{item.tickets_sold} tickets sold · {item.admissions} admissions</span></div><strong>₱{Number(item.ticket_value).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong></article>) : <p className="result-muted">No tickets were issued in this period.</p>}
+              </section>
+            </div>
+            <section className="overview-panel reports-performance-panel">
+              <div className="overview-panel-heading"><div><h3>Individual performances</h3><p>Ticket sales and scanned admissions by scheduled performance</p></div></div>
+              {reports.performances.length ? <div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>Production / performance</th><th>Date &amp; venue</th><th>Tickets sold</th><th>Admissions</th><th>Ticket value</th></tr></thead><tbody>{reports.performances.map(item=><tr key={item.id}><td><strong>{item.title}</strong><small>{item.status.replaceAll('_',' ')}</small></td><td>{new Date(item.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})}<small>{item.venue_name}</small></td><td>{item.tickets_sold}</td><td>{item.admissions}</td><td>₱{Number(item.ticket_value).toLocaleString('en-PH',{minimumFractionDigits:2})}</td></tr>)}</tbody></table></div> : <p className="result-muted">No performance ticket activity for this period.</p>}
+            </section>
+            <p className="reports-footnote">Revenue is based on successful payment records, less refunds marked succeeded. Production and performance ticket value uses the listed ticket category prices. Admissions count tickets successfully clocked in by staff. Pending bookings are a current outstanding count, not limited by the selected date range.</p>
+          </>}
+        </section>}
 
         {activeTab === 'refunds' && <section className="staff-section" id="refunds">
           <div className="section-heading"><div><h2>Refund requests</h2><p>Refunds apply to the entire booking and payment only. Partial ticket refunds are not supported.</p></div><button type="button" className="outline-button" onClick={()=>void loadRefunds()} disabled={refundLoading}>{refundLoading?'Refreshing…':'Refresh'}</button></div>
