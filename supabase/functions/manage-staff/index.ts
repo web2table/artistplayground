@@ -48,6 +48,44 @@ Deno.serve(async (req: Request) => {
     }) });
   }
 
+  if (body.action === "delete") {
+    const userId = typeof body.user_id === "string" ? body.user_id : "";
+    if (!userId) return json({ error: "Staff account is required." }, 400);
+    if (userId === authData.user.id) return json({ error: "You cannot delete your own System Admin account." }, 400);
+
+    const { data: target, error: targetError } = await admin.from("staff_profiles")
+      .select("user_id, role, active, display_name").eq("user_id", userId).maybeSingle();
+    if (targetError || !target) return json({ error: "Staff account not found." }, 404);
+    if (target.active) return json({ error: "Deactivate this account before permanently deleting it." }, 400);
+
+    if (target.role === "system_admin") {
+      const { count, error: countError } = await admin.from("staff_profiles")
+        .select("user_id", { count: "exact", head: true }).eq("role", "system_admin").eq("active", true);
+      if (countError) return json({ error: "Unable to verify active administrator count." }, 500);
+      if ((count ?? 0) < 1) return json({ error: "At least one active System Admin must remain." }, 400);
+    }
+
+    const { data: authUserData, error: authLookupError } = await admin.auth.admin.getUserById(userId);
+    if (authLookupError || !authUserData.user) return json({ error: "Authentication account not found; no records were deleted." }, 404);
+
+    const { error: auditError } = await admin.from("audit_logs").insert({
+      actor_user_id: authData.user.id,
+      action: "staff_account_permanently_deleted",
+      entity_type: "staff_profile",
+      entity_id: userId,
+      details: { display_name: target.display_name, role: target.role, email: authUserData.user.email ?? null },
+    });
+    if (auditError) return json({ error: "Unable to record the deletion audit event. No account was deleted." }, 500);
+
+    const { error: authDeleteError } = await admin.auth.admin.deleteUser(userId);
+    if (authDeleteError) return json({ error: "Unable to delete the Authentication account: " + authDeleteError.message }, 500);
+
+    const { error: profileDeleteError } = await admin.from("staff_profiles").delete().eq("user_id", userId);
+    if (profileDeleteError) return json({ error: "The Authentication account was deleted, but the management profile could not be removed. Contact support to complete cleanup." }, 500);
+
+    return json({ ok: true, deleted_user_id: userId });
+  }
+
   if (body.action === "update") {
     const userId = typeof body.user_id === "string" ? body.user_id : "";
     if (!userId) return json({ error: "Staff account is required." }, 400);
