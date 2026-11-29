@@ -17,6 +17,7 @@ export default function BookTicketsPage() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [purchaserAttendeeMenuOpen, setPurchaserAttendeeMenuOpen] = useState(false);
+  const [useAttendeeAsPurchaser, setUseAttendeeAsPurchaser] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [purchaserName, setPurchaserName] = useState('');
   const [purchaserEmail, setPurchaserEmail] = useState('');
@@ -168,50 +169,66 @@ export default function BookTicketsPage() {
             <span className="ticket-count">{quantity} of {maxQuantity} tickets selected</span>
           </div>
           <div className="step"><span>03</span><div><h2>Purchaser details</h2><p>Your booking confirmation and all tickets will be sent to this email.</p></div></div>
-          <label id="purchaser-attendee-label">Use an attendee&apos;s name (optional)</label>
-          <div
-            className="category-picker purchaser-attendee-picker"
-            onBlur={event => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPurchaserAttendeeMenuOpen(false);
-            }}
-            onKeyDown={event => {
-              if (event.key === 'Escape') setPurchaserAttendeeMenuOpen(false);
-            }}
-          >
-            <button
-              type="button"
-              className={`category-picker-trigger ${purchaserAttendeeMenuOpen ? 'is-open' : ''}`}
-              aria-labelledby="purchaser-attendee-label"
-              aria-haspopup="listbox"
-              aria-expanded={purchaserAttendeeMenuOpen}
-              onClick={() => setPurchaserAttendeeMenuOpen(open => !open)}
-            >
-              <span>Select an attendee to autofill</span>
-              <span className="category-picker-chevron" aria-hidden="true">⌄</span>
-            </button>
-            {purchaserAttendeeMenuOpen && (
-              <div className="category-picker-options" role="listbox" aria-labelledby="purchaser-attendee-label">
-                {attendees.map((person, index) => person.full_name.trim() ? (
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={purchaserName === person.full_name.trim()}
-                    key={index}
-                    className={`category-picker-option ${purchaserName === person.full_name.trim() ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      setPurchaserName(person.full_name.trim());
-                      setPurchaserAttendeeMenuOpen(false);
-                    }}
-                  >
-                    <span>Ticket {index + 1} · {person.full_name.trim()}</span>
-                  </button>
-                ) : null)}
-                {!attendees.some(person => person.full_name.trim()) && (
-                  <p className="purchaser-attendee-empty">Enter an attendee name above to see it here.</p>
+          <label className="attendee-autofill-toggle">
+            <input
+              type="checkbox"
+              checked={useAttendeeAsPurchaser}
+              onChange={event => {
+                setUseAttendeeAsPurchaser(event.target.checked);
+                setPurchaserAttendeeMenuOpen(false);
+              }}
+            />
+            <span className="attendee-autofill-switch" aria-hidden="true"><span /></span>
+            <span>Purchaser is one of the attendees</span>
+          </label>
+          {useAttendeeAsPurchaser && (
+            <>
+              <label id="purchaser-attendee-label">Select attendee to autofill purchaser name</label>
+              <div
+                className="category-picker purchaser-attendee-picker"
+                onBlur={event => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPurchaserAttendeeMenuOpen(false);
+                }}
+                onKeyDown={event => {
+                  if (event.key === 'Escape') setPurchaserAttendeeMenuOpen(false);
+                }}
+              >
+                <button
+                  type="button"
+                  className={`category-picker-trigger ${purchaserAttendeeMenuOpen ? 'is-open' : ''}`}
+                  aria-labelledby="purchaser-attendee-label"
+                  aria-haspopup="listbox"
+                  aria-expanded={purchaserAttendeeMenuOpen}
+                  onClick={() => setPurchaserAttendeeMenuOpen(open => !open)}
+                >
+                  <span>Select an attendee to autofill</span>
+                  <span className="category-picker-chevron" aria-hidden="true">⌄</span>
+                </button>
+                {purchaserAttendeeMenuOpen && (
+                  <div className="category-picker-options" role="listbox" aria-labelledby="purchaser-attendee-label">
+                    {attendees.map((person, index) => person.full_name.trim() ? (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={purchaserName === person.full_name.trim()}
+                        key={index}
+                        className={`category-picker-option ${purchaserName === person.full_name.trim() ? 'is-selected' : ''}`}
+                        onClick={() => {
+                          setPurchaserName(person.full_name.trim());
+                          setPurchaserAttendeeMenuOpen(false);
+                        }}
+                      >
+                        <span>Ticket {index + 1} · {person.full_name.trim()}</span>
+                      </button>
+                    ) : null)}
+                    {!attendees.some(person => person.full_name.trim()) && (
+                      <p className="purchaser-attendee-empty">Enter an attendee name above to see it here.</p>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
+            </>
+          )}
           <label htmlFor="purchaser">Full name</label>
           <input id="purchaser" autoComplete="name" value={purchaserName} onChange={event => setPurchaserName(event.target.value)} required minLength={2} />
           <label htmlFor="email">Email address</label>
@@ -228,6 +245,14 @@ export default function BookTicketsPage() {
       @media(prefers-reduced-motion:reduce){.payment-toast{animation:none}}
       .category-picker{position:relative;width:100%;z-index:20}
       .purchaser-attendee-picker{z-index:10;margin-bottom:1rem}
+      .attendee-autofill-toggle{display:flex;align-items:center;gap:.7rem;width:fit-content;margin:.35rem 0 1rem;cursor:pointer;color:#f4f6f8;font-size:.88rem}
+      .attendee-autofill-toggle input{position:absolute;opacity:0;width:1px;height:1px}
+      .attendee-autofill-switch{width:2.35rem;height:1.3rem;flex:0 0 auto;padding:2px;border:1px solid #46515c;border-radius:999px;background:#20252b;transition:background .18s,border-color .18s}
+      .attendee-autofill-switch span{display:block;width:.95rem;height:.95rem;border-radius:50%;background:#a2adb7;transition:transform .18s,background .18s}
+      .attendee-autofill-toggle input:checked + .attendee-autofill-switch{background:#00566c;border-color:#00c8f5}
+      .attendee-autofill-toggle input:checked + .attendee-autofill-switch span{transform:translateX(1rem);background:#00c8f5}
+      .attendee-autofill-toggle input:focus-visible + .attendee-autofill-switch{outline:3px solid #00c8f5;outline-offset:3px}
+
       .purchaser-attendee-empty{margin:0;padding:.8rem;color:#a2adb7;font-size:.8rem}
       .category-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:.8rem;width:100%;min-height:48px;padding:.8rem .9rem;border:1px solid #39434e;border-radius:9px;background:#11161c;color:#f2f6f8;text-align:left;font:inherit;font-size:.88rem;cursor:pointer}
       .category-picker-trigger:hover,.category-picker-trigger.is-open{border-color:#00c8f5;box-shadow:0 0 0 2px rgba(0,200,245,.1)}
