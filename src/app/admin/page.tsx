@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { appPath, createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { appPath, createAdminSupabaseBrowserClient } from '@/lib/supabase/browser';
 
 type StaffRecord = {
   user_id: string;
@@ -52,7 +52,7 @@ export default function AdminDashboardPage() {
   const loadOverview = useCallback(async () => {
     setOverviewLoading(true); setOverviewError('');
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createAdminSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('staff-overview', { body: {} });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to load overview.');
       setOverview(data);
@@ -64,7 +64,7 @@ export default function AdminDashboardPage() {
   const loadProductions = useCallback(async () => {
     setProductionsLoading(true); setProductionsError('');
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createAdminSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('manage-productions', { body: { action: 'list' } });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to load productions.');
       setProductions(data.productions as AdminProduction[]);
@@ -76,7 +76,7 @@ export default function AdminDashboardPage() {
   const loadOperations = useCallback(async () => {
     setOperationsLoading(true); setOperationsError('');
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createAdminSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('system-admin-overview', { body: {} });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to load system operations.');
       setOperations(data);
@@ -89,7 +89,7 @@ export default function AdminDashboardPage() {
     setMaintenanceLoading(true);
     setMaintenanceError('');
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createAdminSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('maintenance-control', { body: { action: 'status' } });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to load maintenance status.');
       setMaintenanceEnabled(data.enabled === true);
@@ -103,7 +103,7 @@ export default function AdminDashboardPage() {
     setMaintenanceBusy(true);
     setNotice('');
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createAdminSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('maintenance-control', {
         body: { action: 'update', enabled, message: maintenanceMessage },
       });
@@ -120,7 +120,7 @@ export default function AdminDashboardPage() {
   };
 
   const loadStaff = useCallback(async () => {
-    const supabase = createSupabaseBrowserClient();
+    const supabase = createAdminSupabaseBrowserClient();
     const { data, error } = await supabase.functions.invoke('manage-staff', { body: { action: 'list' } });
     if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to load management accounts.');
     setStaff(data.staff as StaffRecord[]);
@@ -130,7 +130,7 @@ export default function AdminDashboardPage() {
     let active = true;
     async function initialize() {
       try {
-        const supabase = createSupabaseBrowserClient();
+        const supabase = createAdminSupabaseBrowserClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) { window.location.replace(appPath('/staff/login/')); return; }
         const { data: profile, error } = await supabase.from('staff_profiles')
@@ -161,7 +161,7 @@ export default function AdminDashboardPage() {
     const display_name = String(form.get('display_name') ?? '').trim();
     const role = String(form.get('role') ?? 'staff');
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createAdminSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('provision-staff', { body: { email, display_name, role } });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Invitation failed.');
       notify(`Invitation sent to ${email}.`);
@@ -177,7 +177,7 @@ export default function AdminDashboardPage() {
     if (!confirmed) return;
     setBusyId(member.user_id); setNotice('');
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createAdminSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('manage-staff', {
         body: { action: 'delete', user_id: member.user_id },
       });
@@ -191,7 +191,7 @@ export default function AdminDashboardPage() {
   async function updateStaff(member: StaffRecord, changes: { role?: string; active?: boolean }) {
     setBusyId(member.user_id); setNotice('');
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createAdminSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('manage-staff', {
         body: { action: 'update', user_id: member.user_id, ...changes },
       });
@@ -203,7 +203,7 @@ export default function AdminDashboardPage() {
   }
 
   async function signOut() {
-    const supabase = createSupabaseBrowserClient();
+    const supabase = createAdminSupabaseBrowserClient();
     await supabase.auth.signOut();
     window.location.replace(appPath('/staff/login/'));
   }
