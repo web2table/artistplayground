@@ -83,7 +83,7 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
     <div className="ap-staff-shell">
       <aside className="ap-staff-sidebar">
         <a className="ap-staff-brand" href={appPath('/staff/#overview')} aria-label="Artist Playground management overview">
-          <img src={appPath('/ap.jpg')} alt="Artist Playground logo" />
+          <span className="ap-staff-brand-mark" aria-hidden="true">AP</span>
           <span>ARTIST PLAYGROUND<small>MANAGEMENT WORKSPACE</small></span>
         </a>
         <button className={`ap-staff-menu-toggle ${menuOpen ? 'is-open' : ''}`} type="button" onClick={() => setMenuOpen(value => !value)} aria-expanded={menuOpen} aria-controls="ap-staff-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}>
