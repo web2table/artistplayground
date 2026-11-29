@@ -96,7 +96,7 @@ export default function StaffDashboardPage() {
         const { data, error: profileError } = await supabase.from('staff_profiles')
           .select('display_name, role, active').eq('user_id', user.id).maybeSingle();
         if (profileError || !data?.active || data.role !== 'staff') {
-          await supabase.auth.signOut();
+          await supabase.auth.signOut({ scope: 'local' });
           window.location.replace(appPath('/staff/login/?error=unauthorized'));
           return;
         }
