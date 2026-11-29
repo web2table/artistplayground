@@ -167,7 +167,7 @@ export default function BookTicketsPage() {
             <span className="ticket-count">{quantity} of {maxQuantity} tickets selected</span>
           </div>
           <div className="step"><span>03</span><div><h2>Purchaser details</h2><p>Your booking confirmation and all tickets will be sent to this email.</p></div></div>
-          <label htmlFor="purchaser-attendee">Use an attendee's name (optional)</label>
+          <label htmlFor="purchaser-attendee">Use an attendee&apos;s name (optional)</label>
           <select
             id="purchaser-attendee"
             value=""
