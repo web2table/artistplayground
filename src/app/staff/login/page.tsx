@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { appPath, createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { appPath, createAdminSupabaseBrowserClient, createStaffSupabaseBrowserClient, createSupabaseAuthClient } from '@/lib/supabase/browser';
 
 export default function StaffLoginPage() {
   const router = useRouter();
@@ -23,7 +23,7 @@ export default function StaffLoginPage() {
     setMessage('');
     try {
       const form = new FormData(event.currentTarget);
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createSupabaseAuthClient();
       const { data, error } = await supabase.auth.signInWithPassword({
         email: String(form.get('email') ?? '').trim().toLowerCase(),
         password: String(form.get('password') ?? ''),
@@ -33,10 +33,20 @@ export default function StaffLoginPage() {
       const { data: profile, error: profileError } = await supabase
         .from('staff_profiles').select('role, active').eq('user_id', data.user.id).maybeSingle();
 
-      if (profileError || !profile?.active || !['staff', 'system_admin'].includes(profile.role)) {
-        await supabase.auth.signOut();
+      if (profileError || !profile?.active || !['staff', 'system_admin'].includes(profile.role) || !data.session) {
         throw new Error('unauthorized');
       }
+
+      // Persist the authenticated session only in the matching workspace cookie.
+      const workspaceClient = profile.role === 'system_admin'
+        ? createAdminSupabaseBrowserClient()
+        : createStaffSupabaseBrowserClient();
+      const { error: sessionError } = await workspaceClient.auth.setSession({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+      });
+      if (sessionError) throw sessionError;
+
       router.replace(profile.role === 'system_admin' ? '/admin/' : '/staff/');
     } catch (error) {
       setMessage(error instanceof Error && error.message === 'unauthorized'
