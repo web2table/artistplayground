@@ -214,7 +214,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="staff-admin">
       <aside className="admin-sidebar">
-        <div className="sidebar-brand"><span className="brand-mark">AP</span><span>ARTIST PLAYGROUND<small>TICKETING ADMIN</small></span></div>
+        <div className="sidebar-brand"><img className="admin-brand-logo" src={appPath('/ap.jpg')} alt="Artist Playground logo" /><span>ARTIST PLAYGROUND<small>TICKETING ADMIN</small></span></div>
         <p className="sidebar-label">WORKSPACE</p>
         <button type="button" className={`sidebar-link ${activeSection === 'overview' ? 'active' : ''}`} onClick={() => setActiveSection('overview')}><span>▦</span> Overview</button>
         <button type="button" className={`sidebar-link ${activeSection === 'productions' ? 'active' : ''}`} onClick={() => { setActiveSection('productions'); void loadProductions(); }}><span>▣</span> Production management</button>
@@ -397,7 +397,7 @@ export default function AdminDashboardPage() {
         .admin-sidebar{background:#0e1013;border-right:1px solid #25282e;padding:1.5rem 1rem;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}
         .sidebar-brand{display:flex;align-items:center;gap:.75rem;padding:.4rem .5rem 2.2rem;font-size:.72rem;font-weight:800;letter-spacing:.08em}
         .sidebar-brand small,.signed-user small{display:block;color:#818894;font-size:.65rem;letter-spacing:.12em;margin-top:.3rem}
-        .brand-mark{display:grid;place-items:center;width:38px;height:38px;border:1px solid #00a8d6;border-radius:10px;color:#f5e900;font-weight:900;font-size:.9rem}
+        .admin-brand-logo{display:block;flex:0 0 38px;width:38px;height:38px;object-fit:contain;border:0;border-radius:0}
         .sidebar-label{padding:0 .65rem;color:#737b87;font-size:.65rem;letter-spacing:.16em;font-weight:800}
         .sidebar-link{display:flex;align-items:center;gap:.7rem;width:100%;padding:.8rem .75rem;border:1px solid transparent;border-radius:8px;background:transparent;text-align:left;color:#e5e7eb;font:inherit;font-size:.85rem;cursor:pointer}
         .sidebar-link.active{background:#19242b;color:#55d5f5;border:1px solid #174052}
