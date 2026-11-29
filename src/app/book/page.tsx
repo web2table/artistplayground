@@ -149,12 +149,7 @@ export default function BookTicketsPage() {
               </button>)}
             </div>}
           </div>
-          <div className="step"><span>02</span><div><h2>Purchaser details</h2><p>Your booking confirmation and all tickets will be sent to this email.</p></div></div>
-          <label htmlFor="purchaser">Full name</label>
-          <input id="purchaser" autoComplete="name" value={purchaserName} onChange={event => setPurchaserName(event.target.value)} required minLength={2} />
-          <label htmlFor="email">Email address</label>
-          <input id="email" type="email" autoComplete="email" value={purchaserEmail} onChange={event => setPurchaserEmail(event.target.value)} required />
-          <div className="step"><span>03</span><div><h2>Attendee details</h2><p>Enter each ticket holder’s name and birthday.</p></div></div>
+          <div className="step"><span>02</span><div><h2>Attendee details</h2><p>Enter each ticket holder’s name and birthday.</p></div></div>
           {attendees.map((person, index) => <div className="attendee" key={index}>
             <div className="attendee-heading">
               <h3>Ticket {index + 1}</h3>
@@ -171,6 +166,11 @@ export default function BookTicketsPage() {
             </button>
             <span className="ticket-count">{quantity} of {maxQuantity} tickets selected</span>
           </div>
+          <div className="step"><span>03</span><div><h2>Purchaser details</h2><p>Your booking confirmation and all tickets will be sent to this email.</p></div></div>
+          <label htmlFor="purchaser">Full name</label>
+          <input id="purchaser" autoComplete="name" value={purchaserName} onChange={event => setPurchaserName(event.target.value)} required minLength={2} />
+          <label htmlFor="email">Email address</label>
+          <input id="email" type="email" autoComplete="email" value={purchaserEmail} onChange={event => setPurchaserEmail(event.target.value)} required />
           {message && <p className="message" role="alert">{message}</p>}
           </form>
         </div>
