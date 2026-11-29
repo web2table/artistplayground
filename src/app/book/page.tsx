@@ -167,6 +167,20 @@ export default function BookTicketsPage() {
             <span className="ticket-count">{quantity} of {maxQuantity} tickets selected</span>
           </div>
           <div className="step"><span>03</span><div><h2>Purchaser details</h2><p>Your booking confirmation and all tickets will be sent to this email.</p></div></div>
+          <label htmlFor="purchaser-attendee">Use an attendee's name (optional)</label>
+          <select
+            id="purchaser-attendee"
+            value=""
+            onChange={event => {
+              const attendee = attendees[Number(event.target.value)];
+              if (attendee?.full_name.trim()) setPurchaserName(attendee.full_name.trim());
+            }}
+          >
+            <option value="">Select an attendee to autofill</option>
+            {attendees.map((person, index) => person.full_name.trim() ? (
+              <option key={index} value={index}>Ticket {index + 1} · {person.full_name.trim()}</option>
+            ) : null)}
+          </select>
           <label htmlFor="purchaser">Full name</label>
           <input id="purchaser" autoComplete="name" value={purchaserName} onChange={event => setPurchaserName(event.target.value)} required minLength={2} />
           <label htmlFor="email">Email address</label>
