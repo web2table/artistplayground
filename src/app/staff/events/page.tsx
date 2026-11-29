@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { appPath, createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { appPath, createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
 
 function TimePicker({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) {
   const [open, setOpen] = useState(false);
@@ -52,9 +52,9 @@ export default function StaffEventsPage(){
  const blank=()=>({id:'',event_type:'Workshop',title:'',description:'',starts_at:'',ends_at:'',venue_name:'',venue_address:'',image_url:'',info_url:'',status:'draft' as 'draft'|'published'|'cancelled'});
  const [form,setForm]=useState(blank());
  const [posterUploading,setPosterUploading]=useState(false);
- const invoke=async(body:Record<string,unknown>)=>{const supabase=createSupabaseBrowserClient();const {data,error}=await supabase.functions.invoke('manage-events',{body});if(error||!data?.ok)throw new Error(data?.error||error?.message||'The request could not be completed.');return data;};
+ const invoke=async(body:Record<string,unknown>)=>{const supabase=createStaffSupabaseBrowserClient();const {data,error}=await supabase.functions.invoke('manage-events',{body});if(error||!data?.ok)throw new Error(data?.error||error?.message||'The request could not be completed.');return data;};
  const load=useCallback(async()=>{setLoading(true);setError('');try{const data=await invoke({action:'list'});setRows(data.events||[]);}catch(e){setError(e instanceof Error?e.message:'Unable to load events.');}finally{setLoading(false);}},[]);
- useEffect(()=>{let active=true;(async()=>{const supabase=createSupabaseBrowserClient();const {data:{user}}=await supabase.auth.getUser();if(!user){window.location.replace(appPath('/staff/login/'));return;}const {data:profile,error}=await supabase.from('staff_profiles').select('active').eq('user_id',user.id).maybeSingle();if(error||!profile?.active){await supabase.auth.signOut();window.location.replace(appPath('/staff/login/?error=unauthorized'));return;}if(active)await load();})();return()=>{active=false;};},[load]);
+ useEffect(()=>{let active=true;(async()=>{const supabase=createStaffSupabaseBrowserClient();const {data:{user}}=await supabase.auth.getUser();if(!user){window.location.replace(appPath('/staff/login/'));return;}const {data:profile,error}=await supabase.from('staff_profiles').select('active').eq('user_id',user.id).maybeSingle();if(error||!profile?.active){await supabase.auth.signOut();window.location.replace(appPath('/staff/login/?error=unauthorized'));return;}if(active)await load();})();return()=>{active=false;};},[load]);
  const set=(key:keyof ReturnType<typeof blank>,value:string)=>setForm(current=>({...current,[key]:value} as ReturnType<typeof blank>));
  const setDatePart=(key:'starts_at'|'ends_at',date:string)=>setForm(current=>({...current,[key]:date+'T'+(current[key].slice(11,16)||'19:00')}));
  const setTimePart=(key:'starts_at'|'ends_at',time:string)=>setForm(current=>({...current,[key]:(current[key].slice(0,10)||new Date().toLocaleDateString('en-CA'))+'T'+time}));
@@ -63,7 +63,7 @@ export default function StaffEventsPage(){
   if(file.size>8*1024*1024){setError('Poster must be 8 MB or smaller.');return;}
   setPosterUploading(true);setError('');setMessage('');
   try{
-   const supabase=createSupabaseBrowserClient();
+   const supabase=createStaffSupabaseBrowserClient();
    const extension=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':'webp';
    const path='events/'+crypto.randomUUID()+'.'+extension;
    const {error:uploadError}=await supabase.storage.from('production-posters').upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
