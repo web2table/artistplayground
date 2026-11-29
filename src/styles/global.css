@@ -382,3 +382,8 @@ html body :is(a, button, input, textarea, select, [tabindex]):focus-visible {
 html body :is(input, textarea, select):focus-visible {
   border-color: #00c8f5;
 }
+
+/* Public page rhythm: align the first content section consistently below the site header. */
+.ap-page > :first-child {
+  padding-top: clamp(2.5rem, 4vw, 3rem);
+}
