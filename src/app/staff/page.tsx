@@ -81,7 +81,7 @@ export default function StaffDashboardPage() {
         if (!user) { window.location.replace(appPath('/staff/login/')); return; }
         const { data, error: profileError } = await supabase.from('staff_profiles')
           .select('display_name, role, active').eq('user_id', user.id).maybeSingle();
-        if (profileError || !data?.active || !['staff', 'system_admin'].includes(data.role)) {
+        if (profileError || !data?.active || data.role !== 'staff') {
           await supabase.auth.signOut();
           window.location.replace(appPath('/staff/login/?error=unauthorized'));
           return;
