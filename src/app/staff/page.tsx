@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { appPath, createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { appPath, createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
 
 type StaffProfile = { display_name: string; role: 'staff' | 'system_admin'; active: boolean };
 type BoxOfficePerformance = { id: string; starts_at: string; venue_name: string; production_title: string; categories: { id: string; name: string; price: number; remaining: number }[] };
@@ -72,7 +72,7 @@ export default function StaffDashboardPage() {
     let active = true;
     async function load() {
       try {
-        const supabase = createSupabaseBrowserClient();
+        const supabase = createStaffSupabaseBrowserClient();
         const authResult = await Promise.race([
           supabase.auth.getUser(),
           new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('Management session check timed out. Please sign in again.')), 15000)),
@@ -98,7 +98,7 @@ export default function StaffDashboardPage() {
   async function loadOverview() {
     setOverviewLoading(true); setOverviewError('');
     try {
-      const supabase=createSupabaseBrowserClient();
+      const supabase=createStaffSupabaseBrowserClient();
       const {data,error}=await supabase.functions.invoke('staff-overview',{body:{}});
       if(error||!data?.ok) throw new Error(data?.error||error?.message||'Unable to load overview.');
       setOverview(data as OverviewData);
@@ -112,7 +112,7 @@ export default function StaffDashboardPage() {
     setBoxOfficeLoading(true);
     setBoxOfficeError('');
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createStaffSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('staff-box-office', { body: { action: 'options' } });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to load available performances.');
       const available = (data.performances ?? []) as BoxOfficePerformance[];
@@ -140,7 +140,7 @@ export default function StaffDashboardPage() {
     setBookingMessage('');
     setBookingResult(null);
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createStaffSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('staff-booking-lookup', {
         body: { booking_reference: bookingReference.trim().toUpperCase() },
       });
@@ -163,7 +163,7 @@ export default function StaffDashboardPage() {
     setTicketEmailLoading(true);
     setTicketEmailMessage('');
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createStaffSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('staff-ticket-email', {
         body: { booking_reference: bookingResult.booking.booking_reference, request_key: crypto.randomUUID() },
       });
@@ -180,20 +180,20 @@ export default function StaffDashboardPage() {
 
   async function loadRefunds() {
     setRefundLoading(true); setRefundMessage('');
-    try { const supabase=createSupabaseBrowserClient(); const {data,error}=await supabase.functions.invoke('staff-refunds',{body:{action:'list'}}); if(error||!data?.ok) throw new Error(data?.error||error?.message||'Unable to load refunds.'); setRefunds(data.refunds as RefundRow[]); }
+    try { const supabase=createStaffSupabaseBrowserClient(); const {data,error}=await supabase.functions.invoke('staff-refunds',{body:{action:'list'}}); if(error||!data?.ok) throw new Error(data?.error||error?.message||'Unable to load refunds.'); setRefunds(data.refunds as RefundRow[]); }
     catch(err){setRefundMessage(err instanceof Error?err.message:'Unable to load refund requests.');} finally{setRefundLoading(false);}
   }
 
   async function submitRefundRequest(paymentId:string) {
     if(!bookingResult) return;
     setRefundLoading(true); setRefundMessage('');
-    try { const supabase=createSupabaseBrowserClient(); const {data,error}=await supabase.functions.invoke('staff-refunds',{body:{action:'request',booking_reference:bookingReference.trim().toUpperCase(),payment_id:paymentId,reason:refundReason}}); if(error||!data?.ok) throw new Error(data?.error||error?.message||'Unable to submit refund request.'); setRefundReason(''); setRefundMessage('Full-booking refund request submitted for System Admin review.'); await loadRefunds(); }
+    try { const supabase=createStaffSupabaseBrowserClient(); const {data,error}=await supabase.functions.invoke('staff-refunds',{body:{action:'request',booking_reference:bookingReference.trim().toUpperCase(),payment_id:paymentId,reason:refundReason}}); if(error||!data?.ok) throw new Error(data?.error||error?.message||'Unable to submit refund request.'); setRefundReason(''); setRefundMessage('Full-booking refund request submitted for System Admin review.'); await loadRefunds(); }
     catch(err){setRefundMessage(err instanceof Error?err.message:'Unable to submit refund request.');} finally{setRefundLoading(false);}
   }
 
   async function reviewRefund(refundId:string,decision:'approved'|'rejected') {
     setRefundLoading(true); setRefundMessage('');
-    try { const supabase=createSupabaseBrowserClient(); const {data,error}=await supabase.functions.invoke('staff-refunds',{body:{action:'review',refund_id:refundId,decision}}); if(error||!data?.ok) throw new Error(data?.error||error?.message||'Unable to review refund.'); setRefundMessage('Refund request '+decision+'.'); await loadRefunds(); }
+    try { const supabase=createStaffSupabaseBrowserClient(); const {data,error}=await supabase.functions.invoke('staff-refunds',{body:{action:'review',refund_id:refundId,decision}}); if(error||!data?.ok) throw new Error(data?.error||error?.message||'Unable to review refund.'); setRefundMessage('Refund request '+decision+'.'); await loadRefunds(); }
     catch(err){setRefundMessage(err instanceof Error?err.message:'Unable to review refund.');} finally{setRefundLoading(false);}
   }
 
@@ -204,7 +204,7 @@ export default function StaffDashboardPage() {
   async function validateTicketValue(value: string) {
     const credential=value.trim(); if(!credential)return;
     setScanLoading(true);setScanResult(null);setCameraMessage('');setScanCredential(credential);
-    try { const supabase=createSupabaseBrowserClient();const {data,error}=await supabase.functions.invoke('staff-ticket-scan',{body:{action:'validate',credential,device_label:'Management workspace'}});
+    try { const supabase=createStaffSupabaseBrowserClient();const {data,error}=await supabase.functions.invoke('staff-ticket-scan',{body:{action:'validate',credential,device_label:'Management workspace'}});
       if(error||!data?.ok)throw new Error(data?.error||error?.message||'Ticket validation failed.');setScanResult(data as ScanResult);
     } catch(err){setCameraMessage(err instanceof Error?err.message:'Unable to validate ticket.');} finally{setScanLoading(false);}
   }
@@ -212,14 +212,14 @@ export default function StaffDashboardPage() {
   async function denyTicketEntry(){
     if(!scanCredential.trim()||!scanResult||!['ready','unpaid','wrong_performance'].includes(scanResult.result))return;
     setScanLoading(true);setCameraMessage('');
-    try{const supabase=createSupabaseBrowserClient();const {data,error}=await supabase.functions.invoke('staff-ticket-scan',{body:{action:'deny_entry',credential:scanCredential.trim(),device_label:'Management workspace'}});
+    try{const supabase=createStaffSupabaseBrowserClient();const {data,error}=await supabase.functions.invoke('staff-ticket-scan',{body:{action:'deny_entry',credential:scanCredential.trim(),device_label:'Management workspace'}});
       if(error||!data?.ok)throw new Error(data?.error||error?.message||'Unable to record denied entry.');
       setScanResult(current=>current?{...current,result:'denied',message:data.message}:current);
     }catch(err){setCameraMessage(err instanceof Error?err.message:'Unable to record denied entry.');}finally{setScanLoading(false);}
   }
   async function clockInTicket(){
     if(!scanCredential.trim()||scanResult?.result!=='ready')return;setScanLoading(true);setCameraMessage('');
-    try{const supabase=createSupabaseBrowserClient();const {data,error}=await supabase.functions.invoke('staff-ticket-scan',{body:{action:'clock_in',credential:scanCredential.trim(),device_label:'Management workspace'}});
+    try{const supabase=createStaffSupabaseBrowserClient();const {data,error}=await supabase.functions.invoke('staff-ticket-scan',{body:{action:'clock_in',credential:scanCredential.trim(),device_label:'Management workspace'}});
       if(error||!data?.ok)throw new Error(data?.error||error?.message||'Unable to record admission.');
       setScanResult(current=>current?{...current,result:data.result,message:data.message,attendee_name:data.attendee_name||current.attendee_name,ticket_reference:data.ticket_reference||current.ticket_reference}:data as ScanResult);
       if(data.result==='accepted')setScanCredential('');
@@ -282,7 +282,7 @@ export default function StaffDashboardPage() {
     }
     setSaleLoading(true);
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createStaffSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('staff-box-office', {
         body: {
           action: 'create',
