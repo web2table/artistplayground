@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import * as XLSX from 'xlsx';
 import { appPath, createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
 
 type StaffProfile = { display_name: string; role: 'staff' | 'system_admin'; active: boolean };
@@ -121,6 +122,76 @@ export default function StaffDashboardPage() {
   }
 
   useEffect(()=>{if(activeTab==='overview'&&profile) void loadOverview();},[activeTab,profile]);
+
+  function exportReportsToExcel() {
+    if (!reports) return;
+    const workbook = XLSX.utils.book_new();
+    const generatedAt = new Date(reports.generated_at);
+    const period = reports.filters.from || reports.filters.to
+      ? `${reports.filters.from || 'Beginning'} to ${reports.filters.to || 'Today'}`
+      : 'All recorded activity';
+    const summaryRows = [
+      ['ARTIST PLAYGROUND — MANAGEMENT REPORT'],
+      ['Reporting period', period],
+      ['Generated at', generatedAt.toLocaleString('en-PH')],
+      [],
+      ['FINANCIAL SUMMARY'],
+      ['Metric', 'Value'],
+      ['Paid revenue (PHP)', reports.metrics.paid_revenue],
+      ['Successful refunds (PHP)', reports.metrics.successful_refunds],
+      ['Net revenue (PHP)', reports.metrics.net_revenue],
+      ['Paid transactions', reports.metrics.paid_transactions],
+      ['Pending bookings (current)', reports.metrics.pending_bookings],
+      [],
+      ['TICKETS & ATTENDANCE'],
+      ['Metric', 'Value'],
+      ['Tickets sold', reports.metrics.tickets_sold],
+      ['Recorded admissions', reports.metrics.admissions],
+      ['Completed-show tickets', reports.metrics.completed_show_tickets],
+      ['Completed-show admissions', reports.metrics.completed_show_admissions],
+      ['Attendance rate (%)', reports.metrics.completed_show_attendance_rate ?? 'N/A'],
+    ];
+    const summary = XLSX.utils.aoa_to_sheet(summaryRows);
+    summary['!cols'] = [{ wch: 34 }, { wch: 24 }];
+    XLSX.utils.book_append_sheet(workbook, summary, 'Summary');
+
+    const paymentRows = reports.payment_methods.map(item => ({
+      'Payment method': item.method === 'paymongo' ? 'PayMongo' : item.method.toUpperCase(),
+      'Paid transactions': item.transactions,
+      'Paid amount (PHP)': Number(item.amount),
+    }));
+    const paymentSheet = XLSX.utils.json_to_sheet(paymentRows.length ? paymentRows : [{ 'Payment method': 'No paid transactions', 'Paid transactions': 0, 'Paid amount (PHP)': 0 }]);
+    paymentSheet['!cols'] = [{ wch: 24 }, { wch: 20 }, { wch: 22 }];
+    XLSX.utils.book_append_sheet(workbook, paymentSheet, 'Payment Methods');
+
+    const productionRows = reports.productions.map(item => ({
+      Production: item.title,
+      'Tickets sold': item.tickets_sold,
+      Admissions: item.admissions,
+      'Ticket value (PHP)': Number(item.ticket_value),
+    }));
+    const productionSheet = XLSX.utils.json_to_sheet(productionRows.length ? productionRows : [{ Production: 'No ticket activity', 'Tickets sold': 0, Admissions: 0, 'Ticket value (PHP)': 0 }]);
+    productionSheet['!cols'] = [{ wch: 34 }, { wch: 16 }, { wch: 16 }, { wch: 22 }];
+    XLSX.utils.book_append_sheet(workbook, productionSheet, 'Productions');
+
+    const performanceRows = reports.performances.map(item => ({
+      Production: item.title,
+      Performance: new Date(item.starts_at).toLocaleString('en-PH'),
+      Venue: item.venue_name,
+      Status: item.status.replaceAll('_', ' '),
+      'Tickets sold': item.tickets_sold,
+      Admissions: item.admissions,
+      'Ticket value (PHP)': Number(item.ticket_value),
+    }));
+    const performanceSheet = XLSX.utils.json_to_sheet(performanceRows.length ? performanceRows : [{ Production: 'No performance activity', Performance: '', Venue: '', Status: '', 'Tickets sold': 0, Admissions: 0, 'Ticket value (PHP)': 0 }]);
+    performanceSheet['!cols'] = [{ wch: 30 }, { wch: 26 }, { wch: 26 }, { wch: 18 }, { wch: 15 }, { wch: 15 }, { wch: 22 }];
+    XLSX.utils.book_append_sheet(workbook, performanceSheet, 'Performances');
+
+    const datePart = reports.filters.from || reports.filters.to
+      ? `_${reports.filters.from || 'start'}_to_${reports.filters.to || 'today'}`
+      : '_all-time';
+    XLSX.writeFile(workbook, `artist-playground-report${datePart}.xlsx`);
+  }
 
   async function loadReports(from = reportsFrom, to = reportsTo) {
     setReportsLoading(true); setReportsError('');
@@ -455,7 +526,10 @@ export default function StaffDashboardPage() {
 {activeTab === 'reports' && <section className="staff-section" id="reports">
           <div className="section-heading reports-heading">
             <div><h2>Production &amp; performance reports</h2><p>Track paid revenue, ticket sales, and recorded admissions from actual booking and scanner transactions.</p></div>
-            <button type="button" className="outline-button" onClick={()=>void loadReports()} disabled={reportsLoading}>{reportsLoading?'Refreshing…':'Refresh reports'}</button>
+            <div className="reports-heading-actions">
+              <button type="button" className="outline-button" onClick={()=>void loadReports()} disabled={reportsLoading}>{reportsLoading?'Refreshing…':'Refresh reports'}</button>
+              <button type="button" className="primary-button reports-export-button" onClick={exportReportsToExcel} disabled={!reports || reportsLoading}>↓ Export Excel</button>
+            </div>
           </div>
           <div className="reports-filters">
             <label>From <input type="date" value={reportsFrom} max={reportsTo || undefined} onChange={e=>setReportsFrom(e.target.value)}/></label>
