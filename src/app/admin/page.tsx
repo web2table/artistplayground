@@ -171,6 +171,23 @@ export default function AdminDashboardPage() {
     finally { setInviteBusy(false); }
   }
 
+  async function deleteStaff(member: StaffRecord) {
+    if (member.active) { notify('Deactivate this account before deleting it.', 'error'); return; }
+    const confirmed = window.confirm(`Permanently delete ${member.display_name} ( ${member.email} ) from Authentication and management accounts? This cannot be undone.`);
+    if (!confirmed) return;
+    setBusyId(member.user_id); setNotice('');
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { data, error } = await supabase.functions.invoke('manage-staff', {
+        body: { action: 'delete', user_id: member.user_id },
+      });
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to permanently delete account.');
+      notify(`${member.display_name}'s account was permanently deleted.`);
+      await loadStaff();
+    } catch (error) { notify(error instanceof Error ? error.message : 'Unable to permanently delete account.', 'error'); }
+    finally { setBusyId(''); }
+  }
+
   async function updateStaff(member: StaffRecord, changes: { role?: string; active?: boolean }) {
     setBusyId(member.user_id); setNotice('');
     try {
@@ -348,13 +365,13 @@ export default function AdminDashboardPage() {
           <div className="panel staff-panel">
             <div className="panel-heading"><div><h2>Management accounts</h2><p className="muted">Review account status and access roles.</p></div><button type="button" className="outline-button" onClick={() => { setLoading(true); void loadStaff().catch(e => notify(e.message, 'error')).finally(() => setLoading(false)); }}>Refresh</button></div>
             {loading ? <div className="empty-state">Loading management accounts…</div> : staff.length === 0 ? <div className="empty-state">No management accounts found.</div> : (
-              <div className="table-wrap"><table><thead><tr><th>TEAM MEMBER</th><th>ROLE</th><th>STATUS</th><th>LAST SIGN IN</th><th>ACCESS</th></tr></thead><tbody>
+              <div className="table-wrap"><table><thead><tr><th>TEAM MEMBER</th><th>ROLE</th><th>STATUS</th><th>LAST SIGN IN</th><th>ACTIONS</th></tr></thead><tbody>
                 {staff.map(member => <tr key={member.user_id}>
                   <td><strong>{member.display_name}</strong><small>{member.email}</small></td>
                   <td><select aria-label={`Role for ${member.display_name}`} value={member.role} disabled={busyId === member.user_id} onChange={e => void updateStaff(member, { role: e.target.value })}><option value="staff">Management</option><option value="system_admin">System Admin</option></select></td>
                   <td><span className={`status ${!member.active ? 'inactive' : member.email_confirmed ? 'active' : 'pending'}`}>{!member.active ? 'Inactive' : member.email_confirmed ? 'Active' : 'Invitation pending'}</span></td>
                   <td>{member.last_sign_in_at ? new Date(member.last_sign_in_at).toLocaleDateString() : '—'}</td>
-                  <td><button type="button" className={member.active ? 'text-action danger' : 'text-action'} disabled={busyId === member.user_id} onClick={() => void updateStaff(member, { active: !member.active })}>{busyId === member.user_id ? 'Saving…' : member.active ? 'Deactivate' : 'Activate'}</button></td>
+                  <td className="staff-actions"><button type="button" className={member.active ? 'text-action danger' : 'text-action'} disabled={busyId === member.user_id} onClick={() => void updateStaff(member, { active: !member.active })}>{busyId === member.user_id ? 'Saving…' : member.active ? 'Deactivate' : 'Activate'}</button>{!member.active && <button type="button" className="text-action danger" disabled={busyId === member.user_id} onClick={() => void deleteStaff(member)}>{busyId === member.user_id ? 'Deleting…' : 'Delete'}</button>}</td>
                 </tr>)}
               </tbody></table></div>
             )}
