@@ -28,6 +28,7 @@ export function createStaffSupabaseBrowserClient() {
   staffClient ??= createBrowserClient(url, key, {
     isSingleton: false,
     cookieOptions: { name: 'ap-staff-auth' },
+    auth: { storageKey: 'ap-staff-auth' },
   });
   return staffClient;
 }
@@ -37,6 +38,7 @@ export function createAdminSupabaseBrowserClient() {
   adminClient ??= createBrowserClient(url, key, {
     isSingleton: false,
     cookieOptions: { name: 'ap-admin-auth' },
+    auth: { storageKey: 'ap-admin-auth' },
   });
   return adminClient;
 }
