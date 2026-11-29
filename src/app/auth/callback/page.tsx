@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { appPath } from '@/lib/supabase/browser';
 
 export default function AuthCallbackPage() {
@@ -10,7 +10,7 @@ export default function AuthCallbackPage() {
   useEffect(() => {
     const completeInvitation = async () => {
       const url = new URL(window.location.href);
-      const supabase = createSupabaseBrowserClient();
+      const supabase = createStaffSupabaseBrowserClient();
       const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
       const accessToken = hash.get('access_token');
       const refreshToken = hash.get('refresh_token');
