@@ -136,7 +136,7 @@ export default function AdminDashboardPage() {
         const { data: profile, error } = await supabase.from('staff_profiles')
           .select('display_name, role, active').eq('user_id', user.id).maybeSingle();
         if (error || !profile?.active || profile.role !== 'system_admin') {
-          await supabase.auth.signOut();
+          await supabase.auth.signOut({ scope: 'local' });
           window.location.replace(appPath('/staff/login/?error=unauthorized'));
           return;
         }
@@ -204,7 +204,7 @@ export default function AdminDashboardPage() {
 
   async function signOut() {
     const supabase = createAdminSupabaseBrowserClient();
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
     window.location.replace(appPath('/staff/login/'));
   }
 
