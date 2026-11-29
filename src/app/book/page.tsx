@@ -21,6 +21,7 @@ export default function BookTicketsPage() {
   const [quantity, setQuantity] = useState(1);
   const [purchaserName, setPurchaserName] = useState('');
   const [purchaserEmail, setPurchaserEmail] = useState('');
+  const [confirmPurchaserEmail, setConfirmPurchaserEmail] = useState('');
   const [attendees, setAttendees] = useState<Attendee[]>([{ full_name: '', birth_date: '' }]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -75,7 +76,7 @@ export default function BookTicketsPage() {
     setAttendees(current => Array.from({ length: quantity }, (_, index) => current[index] || { full_name: '', birth_date: '' }));
   }, [quantity, maxQuantity]);
 
-  const canSubmit = useMemo(() => !!performance && !!category && quantity > 0 && quantity <= category.remaining && purchaserName.trim().length > 1 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(purchaserEmail) && attendees.length === quantity && attendees.every(person => person.full_name.trim().length > 1 && !!person.birth_date), [performance, category, quantity, purchaserName, purchaserEmail, attendees]);
+  const canSubmit = useMemo(() => !!performance && !!category && quantity > 0 && quantity <= category.remaining && purchaserName.trim().length > 1 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(purchaserEmail) && purchaserEmail.trim().toLowerCase() === confirmPurchaserEmail.trim().toLowerCase() && attendees.length === quantity && attendees.every(person => person.full_name.trim().length > 1 && !!person.birth_date), [performance, category, quantity, purchaserName, purchaserEmail, attendees]);
 
   async function startCheckout(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -237,6 +238,24 @@ export default function BookTicketsPage() {
           <input id="purchaser" autoComplete="name" value={purchaserName} onChange={event => setPurchaserName(event.target.value)} readOnly={useAttendeeAsPurchaser} required minLength={2} />
           <label htmlFor="email">Email address</label>
           <input id="email" type="email" autoComplete="email" value={purchaserEmail} onChange={event => setPurchaserEmail(event.target.value)} required />
+          <label htmlFor="confirm-email">Confirm email address</label>
+          <input
+            id="confirm-email"
+            type="email"
+            autoComplete="off"
+            spellCheck={false}
+            value={confirmPurchaserEmail}
+            onChange={event => setConfirmPurchaserEmail(event.target.value)}
+            onPaste={event => event.preventDefault()}
+            onDrop={event => event.preventDefault()}
+            aria-describedby="email-confirmation-help"
+            required
+          />
+          <p id="email-confirmation-help" className="email-confirmation-help" aria-live="polite">
+            {confirmPurchaserEmail && purchaserEmail.trim().toLowerCase() !== confirmPurchaserEmail.trim().toLowerCase()
+              ? 'Email addresses do not match. Please check both fields.'
+              : 'Type your email address again. Copy and paste are disabled in this field.'}
+          </p>
           {message && <p className="message" role="alert">{message}</p>}
           </form>
         </div>
@@ -249,6 +268,7 @@ export default function BookTicketsPage() {
       @media(prefers-reduced-motion:reduce){.payment-toast{animation:none}}
       .category-picker{position:relative;width:100%;z-index:20}
       .purchaser-attendee-picker{z-index:10;margin-bottom:1rem}
+      .email-confirmation-help{margin:-.35rem 0 .8rem;color:#9eabb6;font-size:.78rem;line-height:1.45}
       input#purchaser[readonly]{cursor:not-allowed;opacity:.82}
       .attendee-autofill-toggle{display:flex;align-items:center;gap:.7rem;width:fit-content;margin:.35rem 0 1rem;color:#f4f6f8;font-size:.88rem}
       button.attendee-autofill-switch{display:flex;align-items:center;width:2.5rem;height:1.4rem;flex:0 0 auto;padding:2px;border:1px solid #46515c;border-radius:999px;background:#20252b;cursor:pointer;transition:background .18s,border-color .18s}
