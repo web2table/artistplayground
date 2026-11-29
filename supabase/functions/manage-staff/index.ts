@@ -1,23 +1,31 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-api-version",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
 const json = (body: Record<string, unknown>, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  const authorization = req.headers.get("Authorization");
-  const token = authorization?.replace(/^Bearer\\s+/i, "");
-  if (!token || token === authorization) return json({ error: "Unauthorized." }, 401);
+
+  const authorization = req.headers.get("Authorization") ?? "";
+  const token = authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7).trim() : "";
+  if (!token) return json({ error: "Unauthorized: missing bearer token." }, 401);
 
   const url = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !anonKey || !serviceKey) return json({ error: "Server configuration is incomplete." }, 500);
 
-  const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
+  const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: authData, error: authError } = await authClient.auth.getUser(token);
-  if (authError || !authData.user) return json({ error: "Unauthorized." }, 401);
+  if (authError || !authData.user) return json({ error: "Unauthorized: session token could not be verified." }, 401);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: actor, error: actorError } = await admin.from("staff_profiles").select("role, active").eq("user_id", authData.user.id).maybeSingle();
@@ -60,6 +68,7 @@ Deno.serve(async (req: Request) => {
     if (body.role !== undefined) patch.role = body.role;
     if (body.active !== undefined) patch.active = body.active;
     if (!Object.keys(patch).length) return json({ error: "No staff changes supplied." }, 400);
+
     const { error: updateError } = await admin.from("staff_profiles").update(patch).eq("user_id", userId);
     if (updateError) return json({ error: "Unable to update staff account." }, 500);
 
