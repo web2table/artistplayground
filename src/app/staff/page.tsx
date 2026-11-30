@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import ExcelJS from 'exceljs';
-import { appPath, createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { useStaffSessionProfile } from './staff-session-context';
 
-type StaffProfile = { display_name: string; role: 'staff' | 'system_admin'; active: boolean };
 type BoxOfficePerformance = { id: string; starts_at: string; venue_name: string; production_title: string; categories: { id: string; name: string; price: number; remaining: number }[] };
 type SaleAttendee = { full_name: string; birth_date: string };
 type ScanPerformance = { id: string; starts_at: string; venue_name: string; production_title: string };
@@ -36,7 +36,7 @@ type BookingLookup = {
 
 
 export default function StaffDashboardPage() {
-  const [profile, setProfile] = useState<StaffProfile | null>(null);
+  const profile = useStaffSessionProfile();
   const [overview,setOverview]=useState<OverviewData|null>(null);
   const [overviewLoading,setOverviewLoading]=useState(false);
   const [overviewError,setOverviewError]=useState('');
@@ -53,8 +53,6 @@ export default function StaffDashboardPage() {
   const frameRef = useRef<number | null>(null);
   const [activeTab, setActiveTab] = useState(() => typeof window === 'undefined' ? 'overview' : ((['sales','payments'].includes(window.location.hash.slice(1)) ? 'reports' : window.location.hash.slice(1) === 'bookings' ? 'overview' : window.location.hash.slice(1) || 'overview')));
     useEffect(() => { const sync = () => setActiveTab(['sales','payments'].includes(window.location.hash.slice(1)) ? 'reports' : window.location.hash.slice(1) === 'bookings' ? 'overview' : window.location.hash.slice(1) || 'overview'); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [bookingReference, setBookingReference] = useState('');
   const [bookingLoading, setBookingLoading] = useState(false);
   const [ticketEmailLoading, setTicketEmailLoading] = useState(false);
@@ -83,33 +81,6 @@ export default function StaffDashboardPage() {
   const [reportsError, setReportsError] = useState('');
   const [reportsProductionId, setReportsProductionId] = useState('');
   const [reportsProductionMenuOpen, setReportsProductionMenuOpen] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        const supabase = createStaffSupabaseBrowserClient();
-        const authResult = await Promise.race([
-          supabase.auth.getUser(),
-          new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('Management session check timed out. Please sign in again.')), 15000)),
-        ]);
-        const { data: { user } } = authResult;
-        if (!user) { window.location.replace(appPath('/staff/login/')); return; }
-        const { data, error: profileError } = await supabase.from('staff_profiles')
-          .select('display_name, role, active').eq('user_id', user.id).maybeSingle();
-        if (profileError || !data?.active || data.role !== 'staff') {
-          await supabase.auth.signOut({ scope: 'local' });
-          window.location.replace(appPath('/staff/login/?error=unauthorized'));
-          return;
-        }
-        if (active) setProfile(data as StaffProfile);
-      } catch {
-        if (active) setError('Unable to verify your management session. Please sign in again.');
-      } finally { if (active) setLoading(false); }
-    }
-    void load();
-    return () => { active = false; };
-  }, []);
 
   async function loadOverview() {
     setOverviewLoading(true); setOverviewError('');
@@ -552,13 +523,10 @@ export default function StaffDashboardPage() {
 
   const today = new Intl.DateTimeFormat('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date());
 
-  if (loading) return <main className="staff-loading" style={{ minHeight: '100svh', width: '100%', display: 'grid', placeItems: 'center', textAlign: 'center', padding: '2rem', boxSizing: 'border-box', background: '#080808', color: '#aaa', fontSize: '.9rem', letterSpacing: '.02em' }}>Loading management workspace…</main>;
-
   return (
     <>
       <main className="staff-main" id="overview">
         <header className="staff-topbar"><div><p className="staff-eyebrow">MANAGEMENT WORKSPACE</p><h1>Good day{profile?.display_name ? `, ${profile.display_name.split(' ')[0]}` : ''}.</h1><p className="staff-muted">Your operations desk for Artist Playground.</p></div><div className="staff-date">{today}</div></header>
-        {error && <div className="staff-error" role="alert">{error}</div>}
 
 {activeTab === 'overview' && <section className="staff-section staff-overview" id="overview-dashboard">
           <div className="section-heading overview-heading"><div><h2>Operations overview</h2><p>A live snapshot of your productions, ticket sales, and upcoming performances.</p></div><button type="button" className="outline-button" onClick={()=>void loadOverview()} disabled={overviewLoading}>{overviewLoading?'Refreshing…':'↻ Refresh'}</button></div>
