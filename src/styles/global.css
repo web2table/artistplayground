@@ -288,7 +288,7 @@ img { max-width: 100%; display: block; }
 
 
 /* Workshops facilitator profile */
-.ap-page-workshops .facilitator{display:grid;grid-template-columns:minmax(280px,.78fr) minmax(0,1.22fr);gap:clamp(2rem,4vw,4rem);align-items:center;max-width:1500px;margin:clamp(2.5rem,5vw,4rem) auto;padding:clamp(1.5rem,3vw,3rem);border:1px solid var(--ap-border);border-top:3px solid var(--ap-blue);border-radius:1.25rem;background:linear-gradient(145deg,#121923 0%,#101010 72%);box-shadow:0 18px 48px rgba(0,0,0,.22)}
+.ap-page-workshops .facilitator{box-sizing:border-box;display:grid;width:auto;max-width:none;grid-template-columns:minmax(280px,.78fr) minmax(0,1.22fr);gap:clamp(2rem,4vw,4rem);align-items:center;margin:clamp(2.5rem,5vw,4rem) 5vw;padding:clamp(1.5rem,3vw,3rem);border:1px solid var(--ap-border);border-top:3px solid var(--ap-blue);border-radius:1.25rem;background:linear-gradient(145deg,#121923 0%,#101010 72%);box-shadow:0 18px 48px rgba(0,0,0,.22)}
 .ap-page-workshops .facilitator-photo-wrap{position:relative;overflow:hidden;border-radius:.8rem;background:#111}
 .ap-page-workshops .facilitator-photo{display:block;width:100%;height:auto;max-height:760px;aspect-ratio:auto;object-fit:contain;object-position:center;background:#111}
 .ap-page-workshops .facilitator-content{box-sizing:border-box;max-width:58rem;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
