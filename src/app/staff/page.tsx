@@ -232,9 +232,8 @@ export default function StaffDashboardPage() {
       ['Gross ticket sales', Number(reports.metrics.gross_ticket_sales), 'currency'],
       ['Successful refunds', Number(reports.metrics.successful_refunds), 'currency'],
       ['Net ticket sales', Number(reports.metrics.net_ticket_sales), 'currency'],
-      ['Tickets sold (including refunded)', reports.metrics.tickets_sold, 'number'],
     ].forEach(([label, value]) => summary.addRow([label, value, '', '']));
-    body(summary, financialStart, financialStart + 3, 4);
+    body(summary, financialStart, financialStart + 2, 4);
     for (let row = financialStart; row <= financialStart + 2; row++) {
       summary.getCell(row, 2).numFmt = pesoFormat;
     }
