@@ -15,6 +15,7 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState('');
   const isLoginPage = pathname.includes('/staff/login');
+  const isSetPasswordPage = pathname.includes('/staff/set-password');
 
   useEffect(() => {
     if (isLoginPage) return;
@@ -79,7 +80,7 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
     { label: 'Reports', href: appPath('/staff/#reports'), icon: '▥', active: isOverview && activeHash === '#reports' },
   ];
 
-  if (isLoginPage) return <>{children}</>;
+  if (isLoginPage || isSetPasswordPage) return <>{children}</>;
 
   return (
     <div className="ap-staff-shell">
