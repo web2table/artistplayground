@@ -266,3 +266,11 @@
 .reports-production-options button:hover,.reports-production-options button:focus-visible{outline:none;background:#192a34;color:#8ce8ff}
 .reports-production-options button.selected{background:#12303a;color:#67ddf8;font-weight:700}
 @media(max-width:760px){.reports-production-field{width:100%;min-width:0}.reports-production-picker{width:100%}}
+
+
+/* Center the staff session verification state in the available workspace area. */
+.ap-staff-auth-state{box-sizing:border-box;width:100%;min-height:100svh;display:grid;place-content:center;justify-items:center;align-content:center;gap:.85rem;padding:2rem;text-align:center;color:#dce2e9;background:#080a0c}
+.ap-staff-auth-state p{max-width:34rem;color:#9aa4af}
+.ap-staff-auth-state button{padding:.7rem 1rem;border:1px solid #39414b;border-radius:7px;background:#151a20;color:#fff;cursor:pointer}
+.ap-staff-auth-spinner{display:block;width:24px;height:24px;border:2px solid #263b45;border-top-color:#55d5f5;border-radius:50%;animation:ap-staff-auth-spin .8s linear infinite}
+@keyframes ap-staff-auth-spin{to{transform:rotate(360deg)}}
