@@ -58,6 +58,7 @@ export default function StaffDashboardPage() {
   const [audienceError,setAudienceError]=useState('');
   const [audienceFilter,setAudienceFilter]=useState<'all'|'inside'|'not_inside'>('all');
   const [audienceSearch,setAudienceSearch]=useState('');
+  const [audienceMenuOpen,setAudienceMenuOpen]=useState(false);
   const [cameraMessage, setCameraMessage] = useState('');
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -671,10 +672,18 @@ export default function StaffDashboardPage() {
           <div className="section-heading audience-monitor-heading"><div><h2 className="staff-page-title">Audience monitor</h2><p>See who has entered and who is still outside for each performance.</p></div>
             <button type="button" className="outline-button" onClick={()=>audiencePerformanceId&&void loadAudience(audiencePerformanceId)} disabled={audienceLoading||!audiencePerformanceId}>{audienceLoading?'Refreshing…':'Refresh'}</button></div>
           <section className="booking-lookup-panel audience-monitor" aria-label="Audience attendance">
-            <label htmlFor="audience-performance">Performance</label>
-            <select id="audience-performance" value={audiencePerformanceId} onChange={e=>setAudiencePerformanceId(e.target.value)}>
-              <option value="">Select a performance</option>{audiencePerformances.map(item=><option key={item.id} value={item.id}>{item.production_title} · {new Date(item.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})} · {item.venue_name}</option>)}
-            </select>
+            <label id="audience-performance-label">Performance</label>
+            <div className="cash-sale-picker audience-performance-picker">
+              <button type="button" className={`cash-sale-picker-trigger${audienceMenuOpen?' is-open':''}`} aria-labelledby="audience-performance-label" aria-haspopup="listbox" aria-expanded={audienceMenuOpen} onClick={()=>setAudienceMenuOpen(open=>!open)}>
+                <span>{audiencePerformances.find(item=>item.id===audiencePerformanceId)?<><strong>{audiencePerformances.find(item=>item.id===audiencePerformanceId)!.production_title}</strong><small>{new Date(audiencePerformances.find(item=>item.id===audiencePerformanceId)!.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})} · {audiencePerformances.find(item=>item.id===audiencePerformanceId)!.venue_name}</small></>:'Select a performance'}</span>
+                <span className="cash-sale-picker-chevron">⌄</span>
+              </button>
+              {audienceMenuOpen&&<div className="cash-sale-picker-menu" role="listbox" aria-labelledby="audience-performance-label">
+                {audiencePerformances.map(item=><button type="button" role="option" aria-selected={audiencePerformanceId===item.id} className="cash-sale-picker-option" key={item.id} onClick={()=>{setAudiencePerformanceId(item.id);setAudienceMenuOpen(false);}}>
+                  <strong>{item.production_title}</strong><small>{new Date(item.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})} · {item.venue_name}</small>
+                </button>)}
+              </div>}
+            </div>
             {audienceError&&<p className="booking-message" role="alert">{audienceError}</p>}
             {!audiencePerformances.length&&!audienceError&&<p className="result-muted">No performances are available yet.</p>}
             {audienceData&&audienceData.performance.id===audiencePerformanceId&&<>
