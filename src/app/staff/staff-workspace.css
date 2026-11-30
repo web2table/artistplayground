@@ -20,7 +20,7 @@
         .ap-staff-account button{flex:0 0 100%;width:100%;margin-top:.15rem;padding:.65rem;border:1px solid #343942;border-radius:7px;background:#171a1f;color:#d8dce2;font:inherit;font-size:.74rem;cursor:pointer}
         .ap-staff-page{min-width:0;min-height:100svh}
         .staff-main,.prod-main{width:100%;max-width:1500px;box-sizing:border-box;margin:0 auto;padding:2rem clamp(1.2rem,3vw,3rem);min-width:0}
-        @media(max-width:760px){
+        @media(max-width:1200px){
           .ap-staff-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start}
           .ap-staff-sidebar{position:relative;top:auto;height:auto;min-height:0;padding:.7rem 1rem .55rem;border-right:0;border-bottom:1px solid #252a31}
           .ap-staff-brand{padding:.2rem 0;max-width:calc(100% - 52px)}
