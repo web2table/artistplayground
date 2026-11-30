@@ -712,9 +712,6 @@ export default function StaffDashboardPage() {
           </section>
         </section>}
 {activeTab === 'reports' && <section className="staff-section" id="reports">
-          <div className="reports-heading-actions" style={{display:'flex',justifyContent:'flex-end',marginBottom:'12px'}}>
-            <button type="button" className="primary-button reports-export-button" style={{width:'auto'}} onClick={exportReportsToExcel} disabled={!reports || reportsLoading}>↓ Export Excel</button>
-          </div>
           <div className="reports-filters">
             <div className="reports-production-field">
               <span className="reports-production-label" id="reports-production-label">Production</span>
@@ -740,6 +737,9 @@ export default function StaffDashboardPage() {
               </div>
             </div>
             <button type="button" className="primary-button" onClick={()=>void loadReports(reportsProductionId)} disabled={reportsLoading}>Apply production</button>
+            <div className="reports-heading-actions reports-export-inline">
+              <button type="button" className="primary-button reports-export-button" onClick={exportReportsToExcel} disabled={!reports || reportsLoading}>↓ Export Excel</button>
+            </div>
           </div>
           {reportsError && <p className="booking-message reports-error" role="alert">{reportsError}</p>}
           {reportsLoading && !reports && <p className="result-muted">Loading sales and attendance data…</p>}
