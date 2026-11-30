@@ -281,14 +281,18 @@ export default function StaffProductionsPage() {
             <button className="prod-submit" type="submit" disabled={saving}>{saving?'Saving changes…':'Save changes'}</button>
           </form>
         </section></div>}
-        <section className="prod-list-section">
-          <div className="prod-list-heading"><div><h2>Existing shows</h2><p>Review show status, performance schedule, and ticket inventory.</p></div><span>{productions.length} total</span></div>
-          {loading ? <div className="prod-empty">Loading productions…</div> : productions.length === 0 ? <div className="prod-empty">No shows have been created yet.</div> : <div className="prod-list">{productions.map(show=><article className="prod-card" key={show.id}>
-            <div className="prod-card-top"><div><span className="prod-slug">{show.slug}</span><h3>{show.title}</h3><p>{show.description || 'No description added.'}</p></div><span className={'prod-status '+show.status}>{show.status}</span></div>
-            {show.performances.map(perf=><div className="prod-performance" key={perf.id}><div><strong>{new Date(perf.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})}</strong><span>{perf.venue_name}{perf.venue_address ? ' · '+perf.venue_address : ''}</span></div><span>Capacity: {perf.capacity}</span>
-              {perf.ticket_categories.map(cat=><div className="prod-category" key={cat.id}><span>{cat.name}</span><span>₱{Number(cat.price).toLocaleString('en-PH',{minimumFractionDigits:2})}</span><span>{cat.sold_count + cat.reserved_count}/{cat.allocation} allocated</span></div>)}
-            </div>)}
-            <div className="prod-card-actions"><span className="prod-published-note">{show.status === 'published' ? 'Listed in public ticket catalog' : 'Draft · Not listed publicly'}</span><div className="prod-card-buttons"><button type="button" className="prod-edit-button" onClick={()=>beginEdit(show)}>Edit show</button><button type="button" className="prod-delete-button" onClick={()=>void deleteProduction(show)} disabled={saving}>Delete</button>{show.status === 'draft' && <button type="button" onClick={()=>void publish(show.id)} disabled={publishing===show.id}>{publishing===show.id?'Publishing…':'Publish show'}</button>}</div></div>
+        <section className="prod-panel prod-managed-shows">
+          <div className="prod-panel-heading"><div><h2>Managed shows</h2><p>Published, draft, and archived productions, including schedules and ticket inventory.</p></div><span className="prod-count">{productions.length}</span></div>
+          {loading ? <p className="prod-muted">Loading shows…</p> : productions.length === 0 ? <p className="prod-muted">No managed shows yet.</p> : <div className="ap-staff-event-list">{productions.map(show=><article className="ap-staff-event-row prod-managed-show-row" key={show.id}>
+            <div className="prod-managed-show-info">
+              <div className="prod-managed-show-heading"><div><span className="prod-slug">{show.slug}</span><h3>{show.title}</h3><p>{show.description || 'No description added.'}</p></div><span className={'prod-status '+show.status}>{show.status}</span></div>
+              <div className="prod-managed-show-performances">{show.performances.map(perf=><div className="prod-managed-show-performance" key={perf.id}>
+                <div className="prod-managed-show-performance-heading"><div><strong>{new Date(perf.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})}</strong><span>{perf.venue_name}{perf.venue_address ? ' · '+perf.venue_address : ''}</span></div><span>Capacity: {perf.capacity}</span></div>
+                {perf.ticket_categories.map(cat=><div className="prod-category" key={cat.id}><span>{cat.name}</span><span>₱{Number(cat.price).toLocaleString('en-PH',{minimumFractionDigits:2})}</span><span>{cat.sold_count + cat.reserved_count}/{cat.allocation} allocated</span></div>)}
+              </div>)}</div>
+              <p className="prod-managed-show-visibility">{show.status === 'published' ? 'Listed in public ticket catalog' : show.status === 'draft' ? 'Draft · Not listed publicly' : 'Not listed publicly'}</p>
+            </div>
+            <div className="ap-staff-event-row-actions prod-managed-show-actions"><button type="button" onClick={()=>beginEdit(show)}>Edit show</button><button type="button" className="danger" onClick={()=>void deleteProduction(show)} disabled={saving}>Delete</button>{show.status === 'draft' && <button type="button" onClick={()=>void publish(show.id)} disabled={publishing===show.id}>{publishing===show.id?'Publishing…':'Publish'}</button>}</div>
           </article>)}</div>}
         </section>
         <footer className="prod-footer">Artist Playground · Internal management workspace</footer>
