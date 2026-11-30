@@ -29,12 +29,12 @@ Deno.serve(async (req: Request) => {
   const encryptionKey = Deno.env.get("TICKET_QR_ENCRYPTION_KEY");
   const mode = Deno.env.get("TICKET_EMAIL_MODE") ?? "test";
   const testRecipient = Deno.env.get("RESEND_TEST_RECIPIENT")?.trim().toLowerCase();
-  const from = mode === "production" ? Deno.env.get("TICKET_EMAIL_FROM") : "Artist Playground Tickets <onboarding@resend.dev>";
+  const from = Deno.env.get("TICKET_EMAIL_FROM");
 
   if (!url || !anonKey || !serviceKey || !resendKey || !encryptionKey) return json({ error: "Email or ticket security configuration is incomplete." }, 500);
   if (mode !== "test" && mode !== "production") return json({ error: "Invalid ticket email mode." }, 500);
   if (mode === "test" && !testRecipient) return json({ error: "Set RESEND_TEST_RECIPIENT to the email address verified in your Resend account." }, 500);
-  if (mode === "production" && (!from || !from.includes("@") || from.includes("onboarding@resend.dev"))) return json({ error: "Configure TICKET_EMAIL_FROM with your verified production sender." }, 500);
+  if (!from || !from.includes("@") || from.includes("onboarding@resend.dev")) return json({ error: "Configure TICKET_EMAIL_FROM with your verified Artist Playground sender." }, 500);
 
   const auth = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: authData, error: authError } = await auth.auth.getUser(token);
