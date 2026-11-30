@@ -70,6 +70,9 @@ Deno.serve(async (req: Request) => {
   });
 
   if (body.action === "request") {
+    const requestStartedAt = performance.now();
+    const timings: Record<string, number> = {};
+    const mark = (stage: string, started: number) => { timings[stage] = Math.round(performance.now() - started); };
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
     if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password || password.length > 1024) {
@@ -80,13 +83,17 @@ Deno.serve(async (req: Request) => {
     const auth = createClient(supabaseUrl, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
+    let stageStartedAt = performance.now();
     const { data: authData, error: authError } = await auth.auth.signInWithPassword({ email, password });
+    mark("password_auth_ms", stageStartedAt);
     if (authError || !authData.user || authData.user.email?.toLowerCase() !== email) {
       return json(origin, { error: "Unable to sign in with those credentials." }, 401);
     }
 
+    stageStartedAt = performance.now();
     const { data: profile, error: profileError } = await admin
       .from("staff_profiles").select("role, active").eq("user_id", authData.user.id).maybeSingle();
+    mark("role_check_ms", stageStartedAt);
     if (profileError) return json(origin, { error: "Unable to verify management permissions." }, 500);
     if (!profile?.active || !["staff", "system_admin"].includes(profile.role)) {
       return json(origin, { error: "This account is not authorized for management access." }, 403);
@@ -100,11 +107,13 @@ Deno.serve(async (req: Request) => {
       ?? "unknown";
     const ipHash = await hmac(`ip:${ip}`, serviceKey);
 
+    stageStartedAt = performance.now();
     const [{ count: emailCount, error: emailCountError }, { count: ipCount, error: ipCountError }, { data: latest, error: latestError }] = await Promise.all([
       admin.from("staff_login_otp_challenges").select("id", { count: "exact", head: true }).eq("email", email).gt("created_at", cutoff),
       admin.from("staff_login_otp_challenges").select("id", { count: "exact", head: true }).eq("request_ip_hash", ipHash).gt("created_at", cutoff),
       admin.from("staff_login_otp_challenges").select("created_at").eq("email", email).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     ]);
+    mark("rate_limit_queries_ms", stageStartedAt);
     if (emailCountError || ipCountError || latestError) return json(origin, { error: "Unable to start email verification." }, 500);
     if (latest?.created_at && now - new Date(latest.created_at).getTime() < 60_000) {
       return json(origin, { error: "Please wait one minute before requesting another code." }, 429);
@@ -118,6 +127,7 @@ Deno.serve(async (req: Request) => {
     const codeHash = await hmac(`staff-login:${authData.user.id}:${code}`, serviceKey);
     const issuedAt = new Date(now).toISOString();
 
+    stageStartedAt = performance.now();
     await admin.from("staff_login_otp_challenges")
       .update({ consumed_at: issuedAt }).eq("user_id", authData.user.id).is("consumed_at", null);
 
@@ -131,6 +141,7 @@ Deno.serve(async (req: Request) => {
         expires_at: expiresAt,
       })
       .select("id").single();
+    mark("challenge_persistence_ms", stageStartedAt);
     if (insertError || !challenge) return json(origin, { error: "Unable to create the verification code." }, 500);
 
     const html = `<!doctype html><html><body style="margin:0;padding:32px;background:#ffffff;font-family:Arial,sans-serif;color:#f4f6f8"><div style="max-width:520px;margin:0 auto;padding:32px;background:#111820;border:1px solid #293746;border-radius:14px;text-align:center"><div style="text-align:center;margin:0 0 22px"><img src="https://ouxwimiirtopfkbbgpmg.supabase.co/storage/v1/object/public/email-assets/ap.jpg" alt="Artist Playground logo" width="176" style="display:block;width:176px;max-width:100%;height:auto;margin:0 auto;object-fit:contain"></div><div style="font-size:12px;font-weight:800;letter-spacing:2px;color:#00b8df">ARTIST PLAYGROUND</div><h1 style="font-size:24px;margin:22px 0 8px">Your sign-in verification code</h1><p style="color:#bdc7d2;line-height:1.6">Use this one-time code to finish signing in to the management workspace.</p><div style="margin:26px 0;padding:18px;text-align:center;border:1px solid #34495e;border-radius:10px;background:#080d13;font-size:34px;font-weight:800;letter-spacing:10px;color:#f5e900">${code}</div><p style="color:#bdc7d2;line-height:1.6">This code expires in 5 minutes and can be used once. If you did not try to sign in, you can ignore this email and consider changing your password.</p><p style="font-size:12px;color:#83909e;margin-top:26px">Artist Playground · Authorized personnel only.</p></div></body></html>`;
@@ -144,6 +155,7 @@ Deno.serve(async (req: Request) => {
       greetingTimeout: 10_000,
       socketTimeout: 15_000,
     });
+    stageStartedAt = performance.now();
     try {
       await transporter.sendMail({
         from: { name: fromName, address: fromEmail },
@@ -156,9 +168,12 @@ Deno.serve(async (req: Request) => {
       await admin.from("staff_login_otp_challenges").update({ consumed_at: new Date().toISOString() }).eq("id", challenge.id);
       return json(origin, { error: "We could not send your verification email. Please check the security mailbox SMTP settings and try again." }, 502);
     } finally {
+      mark("smtp_send_ms", stageStartedAt);
       transporter.close();
     }
 
+    mark("total_request_ms", requestStartedAt);
+    console.log("[staff-login-otp] request timings", JSON.stringify(timings));
     return json(origin, { ok: true, challenge_id: challenge.id, masked_email: maskEmail(email) });
   }
 
