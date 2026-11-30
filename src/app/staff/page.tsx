@@ -737,7 +737,7 @@ export default function StaffDashboardPage() {
               </div>
             </div>
             <div className="reports-heading-actions reports-export-inline">
-              <button type="button" className="primary-button reports-export-button" onClick={exportReportsToExcel} disabled={!reports || reportsLoading}>↓ Export Excel</button>
+              <button type="button" className="primary-button reports-export-button" onClick={exportReportsToExcel} disabled={!reports || reportsLoading}>Export</button>
             </div>
           </div>
           {reportsError && <p className="booking-message reports-error" role="alert">{reportsError}</p>}
