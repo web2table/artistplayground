@@ -20,6 +20,7 @@ export default function AdminDashboardPage() {
   const [staffName, setStaffName] = useState('');
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
+  const [roleMenuId, setRoleMenuId] = useState('');
   const [inviteBusy, setInviteBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [noticeType, setNoticeType] = useState<'success' | 'error'>('success');
@@ -196,6 +197,7 @@ export default function AdminDashboardPage() {
         body: { action: 'update', user_id: member.user_id, ...changes },
       });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to update management account.');
+      setRoleMenuId('');
       notify(`${member.display_name}'s account was updated.`);
       await loadStaff();
     } catch (error) { notify(error instanceof Error ? error.message : 'Unable to update management account.', 'error'); }
@@ -368,7 +370,15 @@ export default function AdminDashboardPage() {
               <div className="table-wrap"><table><thead><tr><th>TEAM MEMBER</th><th>ROLE</th><th>STATUS</th><th>LAST SIGN IN</th><th>ACTIONS</th></tr></thead><tbody>
                 {staff.map(member => <tr key={member.user_id}>
                   <td><strong>{member.display_name}</strong><small>{member.email}</small></td>
-                  <td><select aria-label={`Role for ${member.display_name}`} value={member.role} disabled={busyId === member.user_id} onChange={e => void updateStaff(member, { role: e.target.value })}><option value="staff">Management</option><option value="system_admin">System Admin</option></select></td>
+                  <td><div className="admin-role-picker">
+                    <button type="button" className={`admin-role-trigger${roleMenuId===member.user_id?' is-open':''}`} aria-label={`Role for ${member.display_name}`} aria-haspopup="listbox" aria-expanded={roleMenuId===member.user_id} disabled={busyId===member.user_id} onClick={()=>setRoleMenuId(current=>current===member.user_id?'':member.user_id)}>
+                      <span>{member.role==='system_admin'?'System Admin':'Management'}</span><span className="admin-role-chevron">⌄</span>
+                    </button>
+                    {roleMenuId===member.user_id&&<div className="admin-role-menu" role="listbox" aria-label={`Choose role for ${member.display_name}`}>
+                      <button type="button" role="option" aria-selected={member.role==='staff'} className={member.role==='staff'?'selected':''} onClick={()=>{setRoleMenuId('');if(member.role!=='staff')void updateStaff(member,{role:'staff'});}}>Management</button>
+                      <button type="button" role="option" aria-selected={member.role==='system_admin'} className={member.role==='system_admin'?'selected':''} onClick={()=>{setRoleMenuId('');if(member.role!=='system_admin')void updateStaff(member,{role:'system_admin'});}}>System Admin</button>
+                    </div>}
+                  </div></td>
                   <td><span className={`status ${!member.active ? 'inactive' : member.email_confirmed ? 'active' : 'pending'}`}>{!member.active ? 'Inactive' : member.email_confirmed ? 'Active' : 'Invitation pending'}</span></td>
                   <td>{member.last_sign_in_at ? new Date(member.last_sign_in_at).toLocaleDateString() : '—'}</td>
                   <td className="staff-actions"><button type="button" className={member.active ? 'text-action danger' : 'text-action'} disabled={busyId === member.user_id} onClick={() => void updateStaff(member, { active: !member.active })}>{busyId === member.user_id ? 'Saving…' : member.active ? 'Deactivate' : 'Activate'}</button>{!member.active && <button type="button" className="text-action danger" disabled={busyId === member.user_id} onClick={() => void deleteStaff(member)}>{busyId === member.user_id ? 'Deleting…' : 'Delete'}</button>}</td>
@@ -418,6 +428,17 @@ export default function AdminDashboardPage() {
         .content-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:1.2rem;align-items:start}
         .overview-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem}.overview-heading h2{font-size:1rem;margin:0}.overview-panel{margin-top:1rem}.production-admin-performance{border-top:1px solid #282d35;margin-top:1rem;padding-top:.4rem}.production-admin-performance table{min-width:720px}.overview-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 0;border-top:1px solid #282d35;font-size:.75rem}.overview-row>div{display:grid;gap:.3rem;min-width:0}.overview-row strong{color:#f4f5f7}.overview-row small,.overview-row>span{color:#929aa6;font-size:.68rem}.overview-row>span{text-align:right}
         .panel{padding:1.2rem;min-width:0}.panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;margin-bottom:1.2rem}.panel-heading h2{font-size:1rem;margin:0}.outline-button{background:transparent;border:1px solid #39414b;color:#e3e7ec;border-radius:7px;padding:.55rem .8rem;cursor:pointer;font-size:.75rem}
+
+        .admin-role-picker{position:relative;display:inline-block;min-width:96px}
+        .admin-role-trigger{display:flex;align-items:center;justify-content:space-between;gap:.7rem;min-width:96px;padding:.55rem .65rem;border:1px solid #39414b;border-radius:7px;background:#151a20;color:#e8edf3;font:inherit;font-size:.72rem;cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s}
+        .admin-role-trigger:hover,.admin-role-trigger.is-open{border-color:#1685a1;background:#17232a}
+        .admin-role-trigger:focus-visible{outline:2px solid #00c8f5;outline-offset:2px}
+        .admin-role-trigger:disabled{opacity:.55;cursor:wait}
+        .admin-role-chevron{color:#62cce8;font-size:.9rem;line-height:1}
+        .admin-role-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:60;min-width:100%;padding:4px;border:1px solid #394650;border-radius:8px;background:#111820;box-shadow:0 12px 30px #000b}
+        .admin-role-menu button{display:block;width:100%;padding:.55rem .65rem;border:0;border-radius:5px;background:transparent;color:#dce3eb;text-align:left;font:inherit;font-size:.72rem;white-space:nowrap;cursor:pointer}
+        .admin-role-menu button:hover,.admin-role-menu button.selected{background:#17313b;color:#8ce8ff}
+        .admin-role-menu button:focus-visible{outline:1px solid #00c8f5;outline-offset:-1px}
         .table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:680px;text-align:left}th{color:#7f8996;font-size:.62rem;letter-spacing:.1em;font-weight:700;padding:.75rem .65rem;border-bottom:1px solid #2b3038}td{padding:.9rem .65rem;border-bottom:1px solid #242932;font-size:.76rem;color:#cbd1d9}td strong,td small{display:block}td strong{color:#f4f5f7;font-size:.78rem}td small{color:#828c99;margin-top:.3rem;font-size:.68rem}td select{background:#171b21;border:1px solid #343b45;color:#e8ebef;padding:.45rem;border-radius:6px;font-size:.72rem}
         .status{display:inline-block;border-radius:99px;padding:.35rem .55rem;font-size:.65rem;white-space:nowrap}.status.active{background:#123323;color:#8de0ad}.status.pending{background:#382d13;color:#f2d27b}.status.inactive{background:#30252a;color:#e4a5b1}
         .text-action{background:none;border:0;color:#69d3f2;font-size:.72rem;cursor:pointer}.text-action.danger{color:#f19aa4}.text-action:disabled{opacity:.5;cursor:wait}.table-note{color:#727c89;font-size:.68rem;line-height:1.5;margin:1rem 0 0}
