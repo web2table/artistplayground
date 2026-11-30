@@ -58,6 +58,8 @@ export default function StaffDashboardPage() {
   const [audienceError,setAudienceError]=useState('');
   const [audienceFilter,setAudienceFilter]=useState<'all'|'inside'|'not_inside'>('all');
   const [audienceSearch,setAudienceSearch]=useState('');
+  const [audiencePage,setAudiencePage]=useState(1);
+  const audiencePageSize=10;
   const [audienceMenuOpen,setAudienceMenuOpen]=useState(false);
   const [cameraMessage, setCameraMessage] = useState('');
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -554,6 +556,12 @@ export default function StaffDashboardPage() {
     } finally { setSaleLoading(false); }
   }
 
+
+  const filteredAudienceTickets = (audienceData?.tickets || []).filter(ticket=>(audienceFilter==='all'||ticket.status===audienceFilter)&&(!audienceSearch.trim()||ticket.attendee_name.toLowerCase().includes(audienceSearch.trim().toLowerCase())||ticket.ticket_reference.toLowerCase().includes(audienceSearch.trim().toLowerCase())));
+  const audiencePageCount = Math.max(1,Math.ceil(filteredAudienceTickets.length/audiencePageSize));
+  const currentAudiencePage = Math.min(audiencePage,audiencePageCount);
+  const paginatedAudienceTickets = filteredAudienceTickets.slice((currentAudiencePage-1)*audiencePageSize,currentAudiencePage*audiencePageSize);
+
   const today = new Intl.DateTimeFormat('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date());
 
   return (
@@ -692,17 +700,22 @@ export default function StaffDashboardPage() {
                 <div className="audience-count-card audience-inside"><small>INSIDE THE THEATER</small><strong>{audienceData.totals.inside}</strong></div>
                 <div className="audience-count-card audience-outside"><small>NOT YET INSIDE</small><strong>{audienceData.totals.not_inside}</strong></div>
               </div>
-              <div className="audience-list-tools"><input aria-label="Search attendees" value={audienceSearch} onChange={e=>setAudienceSearch(e.target.value)} placeholder="Search attendee or ticket reference" />
+              <div className="audience-list-tools"><input aria-label="Search attendees" value={audienceSearch} onChange={e=>{setAudienceSearch(e.target.value);setAudiencePage(1);}} placeholder="Search attendee or ticket reference" />
                 <div className="audience-filters" role="group" aria-label="Filter attendees">
-                  <button type="button" className={audienceFilter==='all'?'active':''} onClick={()=>setAudienceFilter('all')}>All ({audienceData.totals.total})</button>
-                  <button type="button" className={audienceFilter==='inside'?'active':''} onClick={()=>setAudienceFilter('inside')}>Inside ({audienceData.totals.inside})</button>
-                  <button type="button" className={audienceFilter==='not_inside'?'active':''} onClick={()=>setAudienceFilter('not_inside')}>Not yet inside ({audienceData.totals.not_inside})</button>
+                  <button type="button" className={audienceFilter==='all'?'active':''} onClick={()=>{setAudienceFilter('all');setAudiencePage(1);}}>All ({audienceData.totals.total})</button>
+                  <button type="button" className={audienceFilter==='inside'?'active':''} onClick={()=>{setAudienceFilter('inside');setAudiencePage(1);}}>Inside ({audienceData.totals.inside})</button>
+                  <button type="button" className={audienceFilter==='not_inside'?'active':''} onClick={()=>{setAudienceFilter('not_inside');setAudiencePage(1);}}>Not yet inside ({audienceData.totals.not_inside})</button>
                 </div></div>
-              <div className="audience-ticket-list">{audienceData.tickets.filter(ticket=>(audienceFilter==='all'||ticket.status===audienceFilter)&&(!audienceSearch.trim()||ticket.attendee_name.toLowerCase().includes(audienceSearch.trim().toLowerCase())||ticket.ticket_reference.toLowerCase().includes(audienceSearch.trim().toLowerCase()))).map(ticket=><div className="audience-ticket-row" key={ticket.ticket_id}>
+              <div className="audience-ticket-list">{paginatedAudienceTickets.map(ticket=><div className="audience-ticket-row" key={ticket.ticket_id}>
                 <div className="audience-ticket-person"><strong>{ticket.attendee_name}</strong><small>{ticket.ticket_reference} · {ticket.ticket_category}</small></div>
                 <div className="audience-ticket-status"><span className={ticket.status==='inside'?'inside':'outside'}>{ticket.status==='inside'?'Inside':'Not yet inside'}</span>{ticket.redeemed_at&&<small>{new Date(ticket.redeemed_at).toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'})}</small>}</div>
               </div>)}
-              {!audienceData.tickets.length&&<p className="result-muted">No valid paid tickets have been issued for this performance.</p>}</div>
+              {!audienceData.tickets.length&&<p className="result-muted">No valid paid tickets have been issued for this performance.</p>}
+              {audienceData.tickets.length>0&&!filteredAudienceTickets.length&&<p className="result-muted">No attendees match your search or selected filter.</p>}</div>
+              {filteredAudienceTickets.length>0&&<div className="audience-pagination" aria-label="Audience pagination">
+                <span>Showing {(currentAudiencePage-1)*audiencePageSize+1}–{Math.min(currentAudiencePage*audiencePageSize,filteredAudienceTickets.length)} of {filteredAudienceTickets.length}</span>
+                <div><button type="button" onClick={()=>setAudiencePage(page=>Math.max(1,page-1))} disabled={currentAudiencePage===1}>Previous</button><span>Page {currentAudiencePage} of {audiencePageCount}</span><button type="button" onClick={()=>setAudiencePage(page=>Math.min(audiencePageCount,page+1))} disabled={currentAudiencePage===audiencePageCount}>Next</button></div>
+              </div>}
               <p className="audience-updated">Auto-refreshes every 10 seconds · Last updated {new Date(audienceData.refreshed_at).toLocaleTimeString('en-PH')}</p>
             </>}
           </section>
