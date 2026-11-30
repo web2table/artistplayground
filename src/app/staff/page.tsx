@@ -9,6 +9,10 @@ type BoxOfficePerformance = { id: string; starts_at: string; venue_name: string;
 type SaleAttendee = { full_name: string; birth_date: string };
 type ScanPerformance = { id: string; starts_at: string; venue_name: string; production_title: string };
 type ScanResult = { result: string; message: string; ticket_reference?: string; attendee_name?: string; birth_date?: string | null; ticket_category?: string; production_title?: string; starts_at?: string | null; venue_name?: string | null };
+type AudiencePerformance = { id:string; starts_at:string; venue_name:string; production_title:string };
+type AudienceTicket = { ticket_id:string; ticket_reference:string; attendee_name:string; birth_date:string; ticket_category:string; status:'inside'|'not_inside'; redeemed_at:string|null };
+type AudienceData = { performance:AudiencePerformance; totals:{total:number;inside:number;not_inside:number}; tickets:AudienceTicket[]; refreshed_at:string };
+
 type RefundRow = { id:string; booking_reference:string; purchaser_name:string; purchaser_email:string; booking_status:string; payment_method:string; provider:string; payment_status:string; currency:string; provider_reference:string|null; amount:number; status:string; reason:string; requested_at:string; reviewed_at:string|null; completed_at:string|null };
 
 type OverviewData = {
@@ -47,6 +51,13 @@ export default function StaffDashboardPage() {
   const [scanCredential, setScanCredential] = useState('');
   const [scanLoading, setScanLoading] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  const [audiencePerformances,setAudiencePerformances]=useState<AudiencePerformance[]>([]);
+  const [audiencePerformanceId,setAudiencePerformanceId]=useState('');
+  const [audienceData,setAudienceData]=useState<AudienceData|null>(null);
+  const [audienceLoading,setAudienceLoading]=useState(false);
+  const [audienceError,setAudienceError]=useState('');
+  const [audienceFilter,setAudienceFilter]=useState<'all'|'inside'|'not_inside'>('all');
+  const [audienceSearch,setAudienceSearch]=useState('');
   const [cameraMessage, setCameraMessage] = useState('');
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -419,6 +430,27 @@ export default function StaffDashboardPage() {
     if (activeTab === 'refunds' && profile) void loadRefunds();
   }, [activeTab, profile]);
 
+
+  async function loadAudiencePerformances(){
+    try{const supabase=createStaffSupabaseBrowserClient();const {data,error}=await supabase.functions.invoke('staff-ticket-scan',{body:{action:'audience_performances'}});
+      if(error||!data?.ok)throw new Error(data?.error||error?.message||'Unable to load performances.');
+      const items=(data.performances||[]) as AudiencePerformance[];setAudiencePerformances(items);
+      setAudiencePerformanceId(current=>current&&items.some(item=>item.id===current)?current:(items[0]?.id||''));
+    }catch(err){setAudienceError(err instanceof Error?err.message:'Unable to load performances.');}
+  }
+  async function loadAudience(performanceId:string,quiet=false){
+    if(!performanceId)return;if(!quiet)setAudienceLoading(true);
+    try{const supabase=createStaffSupabaseBrowserClient();const {data,error}=await supabase.functions.invoke('staff-ticket-scan',{body:{action:'audience_list',performance_id:performanceId}});
+      if(error||!data?.ok)throw new Error(data?.error||error?.message||'Unable to load audience list.');
+      setAudienceData(data as AudienceData);setAudienceError('');
+    }catch(err){setAudienceError(err instanceof Error?err.message:'Unable to load audience list.');}
+    finally{if(!quiet)setAudienceLoading(false);}
+  }
+  useEffect(()=>{if(activeTab==='scanner'&&profile)void loadAudiencePerformances();},[activeTab,profile]);
+  useEffect(()=>{if(activeTab!=='scanner'||!audiencePerformanceId)return;void loadAudience(audiencePerformanceId);
+    const timer=window.setInterval(()=>void loadAudience(audiencePerformanceId,true),10000);return()=>window.clearInterval(timer);
+  },[activeTab,audiencePerformanceId]);
+
   async function validateTicketValue(value: string) {
     const credential=value.trim(); if(!credential)return;
     setScanLoading(true);setScanResult(null);setCameraMessage('');setScanCredential(credential);
@@ -633,6 +665,36 @@ export default function StaffDashboardPage() {
               {scanResult.result==='accepted'&&<p className="scan-clocked-in">✓ Attendee successfully clocked in.</p>}
             </div>}
           </div>
+
+          <section className="booking-lookup-panel audience-monitor" aria-label="Live audience monitor">
+            <div className="section-heading audience-monitor-heading"><div><h2 className="staff-page-title">Live audience monitor</h2><p>See who has entered and who is still outside for each performance.</p></div>
+              <button type="button" className="outline-button" onClick={()=>audiencePerformanceId&&void loadAudience(audiencePerformanceId)} disabled={audienceLoading||!audiencePerformanceId}>{audienceLoading?'Refreshing…':'Refresh'}</button></div>
+            <label htmlFor="audience-performance">Performance</label>
+            <select id="audience-performance" value={audiencePerformanceId} onChange={e=>setAudiencePerformanceId(e.target.value)}>
+              <option value="">Select a performance</option>{audiencePerformances.map(item=><option key={item.id} value={item.id}>{item.production_title} · {new Date(item.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})} · {item.venue_name}</option>)}
+            </select>
+            {audienceError&&<p className="booking-message" role="alert">{audienceError}</p>}
+            {!audiencePerformances.length&&!audienceError&&<p className="result-muted">No performances are available yet.</p>}
+            {audienceData&&audienceData.performance.id===audiencePerformanceId&&<>
+              <div className="audience-count-grid">
+                <div className="audience-count-card"><small>TICKETS / ATTENDEES</small><strong>{audienceData.totals.total}</strong></div>
+                <div className="audience-count-card audience-inside"><small>INSIDE THE THEATER</small><strong>{audienceData.totals.inside}</strong></div>
+                <div className="audience-count-card audience-outside"><small>NOT YET INSIDE</small><strong>{audienceData.totals.not_inside}</strong></div>
+              </div>
+              <div className="audience-list-tools"><input aria-label="Search attendees" value={audienceSearch} onChange={e=>setAudienceSearch(e.target.value)} placeholder="Search attendee or ticket reference" />
+                <div className="audience-filters" role="group" aria-label="Filter attendees">
+                  <button type="button" className={audienceFilter==='all'?'active':''} onClick={()=>setAudienceFilter('all')}>All ({audienceData.totals.total})</button>
+                  <button type="button" className={audienceFilter==='inside'?'active':''} onClick={()=>setAudienceFilter('inside')}>Inside ({audienceData.totals.inside})</button>
+                  <button type="button" className={audienceFilter==='not_inside'?'active':''} onClick={()=>setAudienceFilter('not_inside')}>Not yet inside ({audienceData.totals.not_inside})</button>
+                </div></div>
+              <div className="audience-ticket-list">{audienceData.tickets.filter(ticket=>(audienceFilter==='all'||ticket.status===audienceFilter)&&(!audienceSearch.trim()||ticket.attendee_name.toLowerCase().includes(audienceSearch.trim().toLowerCase())||ticket.ticket_reference.toLowerCase().includes(audienceSearch.trim().toLowerCase()))).map(ticket=><div className="audience-ticket-row" key={ticket.ticket_id}>
+                <div className="audience-ticket-person"><strong>{ticket.attendee_name}</strong><small>{ticket.ticket_reference} · {ticket.ticket_category}</small></div>
+                <div className="audience-ticket-status"><span className={ticket.status==='inside'?'inside':'outside'}>{ticket.status==='inside'?'Inside':'Not yet inside'}</span>{ticket.redeemed_at&&<small>{new Date(ticket.redeemed_at).toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'})}</small>}</div>
+              </div>)}
+              {!audienceData.tickets.length&&<p className="result-muted">No valid paid tickets have been issued for this performance.</p>}</div>
+              <p className="audience-updated">Auto-refreshes every 10 seconds · Last updated {new Date(audienceData.refreshed_at).toLocaleTimeString('en-PH')}</p>
+            </>}
+          </section>
         </section>}
 {activeTab === 'reports' && <section className="staff-section" id="reports">
           <div className="section-heading reports-heading">
