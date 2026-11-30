@@ -291,7 +291,7 @@ export default function StaffProductionsPage() {
               </div>)}</div>
               <p className="prod-managed-show-visibility">{show.status === 'published' ? 'Listed in public ticket catalog' : show.status === 'draft' ? 'Draft · Not listed publicly' : 'Not listed publicly'}</p>
             </div>
-            <div className="ap-staff-event-row-actions prod-managed-show-actions"><button type="button" onClick={()=>beginEdit(show)}>Edit show</button><button type="button" className="danger" onClick={()=>void deleteProduction(show)} disabled={saving}>Delete</button>{show.status === 'draft' && <button type="button" onClick={()=>void publish(show.id)} disabled={publishing===show.id}>{publishing===show.id?'Publishing…':'Publish'}</button>}</div>
+            <div className="ap-staff-event-row-actions prod-managed-show-actions"><button type="button" onClick={()=>beginEdit(show)}>Edit</button><button type="button" className="danger" onClick={()=>void deleteProduction(show)} disabled={saving}>Delete</button>{show.status === 'draft' && <button type="button" onClick={()=>void publish(show.id)} disabled={publishing===show.id}>{publishing===show.id?'Publishing…':'Publish'}</button>}</div>
           </article>)}</div>}
         </section>
         <footer className="prod-footer">Artist Playground · Internal management workspace</footer>
