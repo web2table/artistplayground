@@ -21,7 +21,7 @@ type StaffReportData = {
   generated_at: string;
   filters: { production_id: string };
   available_productions: { id: string; title: string; status: string }[];
-  metrics: { paid_revenue: number; successful_refunds: number; net_revenue: number; paid_transactions: number; tickets_sold: number; admissions: number; completed_show_attendance_rate: number | null; completed_show_tickets: number; completed_show_admissions: number; pending_bookings: number };
+  metrics: { paid_revenue: number; gross_ticket_sales: number; net_ticket_sales: number; successful_refunds: number; net_revenue: number; paid_transactions: number; tickets_sold: number; admissions: number; completed_show_attendance_rate: number | null; completed_show_tickets: number; completed_show_admissions: number; pending_bookings: number };
   payment_methods: { method: string; transactions: number; amount: number }[];
   productions: { production_id: string; title: string; tickets_sold: number; ticket_value: number; admissions: number }[];
   performances: { id: string; title: string; starts_at: string; venue_name: string; status: string; tickets_sold: number; ticket_value: number; admissions: number }[];
@@ -689,31 +689,21 @@ export default function StaffDashboardPage() {
           {reports && <>
             <p className="reports-updated">Data generated {new Date(reports.generated_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})} · {reports.filters.production_id ? `Production: ${reports.available_productions.find(item=>item.id===reports.filters.production_id)?.title || 'Selected production'}` : 'All productions'}</p>
             <div className="overview-metrics reports-metrics">
-              <article className="overview-metric overview-revenue"><span>Net revenue</span><strong>₱{Number(reports.metrics.net_revenue).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong><small>Paid transactions less successful refunds</small></article>
-              <article className="overview-metric"><span>Paid revenue</span><strong>₱{Number(reports.metrics.paid_revenue).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong><small>{reports.metrics.paid_transactions} verified paid transactions</small></article>
-              <article className="overview-metric"><span>Tickets sold</span><strong>{reports.metrics.tickets_sold.toLocaleString('en-PH')}</strong><small>Issued and valid tickets in period</small></article>
-              <article className="overview-metric"><span>Admissions</span><strong>{reports.metrics.admissions.toLocaleString('en-PH')}</strong><small>Attendees recorded by ticket scanner</small></article>
-              <article className="overview-metric"><span>Attendance rate</span><strong>{reports.metrics.completed_show_attendance_rate===null?'—':`${reports.metrics.completed_show_attendance_rate}%`}</strong><small>{reports.metrics.completed_show_admissions} admitted / {reports.metrics.completed_show_tickets} tickets for completed shows</small></article>
+              <article className="overview-metric"><span>Gross ticket sales</span><strong>₱{Number(reports.metrics.gross_ticket_sales).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong><small>Total ticket value before refunds</small></article>
+              <article className="overview-metric"><span>Successful refunds</span><strong>₱{Number(reports.metrics.successful_refunds).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong><small>Refunds completed for this production</small></article>
+              <article className="overview-metric overview-revenue"><span>Net ticket sales</span><strong>₱{Number(reports.metrics.net_ticket_sales).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong><small>Gross ticket sales less refunds</small></article>
+              <article className="overview-metric"><span>Tickets sold</span><strong>{reports.metrics.tickets_sold.toLocaleString('en-PH')}</strong><small>Including tickets later refunded</small></article>
+              <article className="overview-metric"><span>Admissions</span><strong>{reports.metrics.admissions.toLocaleString('en-PH')}</strong><small>Attendance rate for completed performances: {reports.metrics.completed_show_attendance_rate===null?'—':`${reports.metrics.completed_show_attendance_rate}%`}</small></article>
             </div>
-            <div className="reports-secondary-metrics">
-              <div><span>Successful refunds</span><strong>₱{Number(reports.metrics.successful_refunds).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong></div>
-              <div><span>Pending bookings</span><strong>{reports.metrics.pending_bookings.toLocaleString('en-PH')}</strong></div>
-            </div>
-            <div className="reports-grid">
-              <section className="overview-panel">
-                <div className="overview-panel-heading"><div><h3>Payment methods</h3><p>Verified paid transactions only</p></div></div>
-                {reports.payment_methods.length ? reports.payment_methods.map(method=><div className="reports-payment-row" key={method.method}><div><strong>{method.method==='paymongo'?'PayMongo':method.method.toUpperCase()}</strong><small>{method.transactions} transaction(s)</small></div><strong>₱{Number(method.amount).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong></div>) : <p className="result-muted">No paid transactions in this period.</p>}
-              </section>
-              <section className="overview-panel">
-                <div className="overview-panel-heading"><div><h3>Production performance</h3><p>Ticket face value, sales volume, and admissions</p></div></div>
-                {reports.productions.length ? reports.productions.map(item=><article className="reports-production-row" key={item.production_id}><div><strong>{item.title}</strong><span>{item.tickets_sold} tickets sold · {item.admissions} admissions</span></div><strong>₱{Number(item.ticket_value).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong></article>) : <p className="result-muted">No tickets were issued in this period.</p>}
-              </section>
-            </div>
+            <section className="overview-panel">
+              <div className="overview-panel-heading"><div><h3>Production sales summary</h3><p>Lifetime ticket sales grouped by production</p></div></div>
+              {reports.productions.length ? reports.productions.map(item=><article className="reports-production-row" key={item.production_id}><div><strong>{item.title}</strong><span>{item.tickets_sold} tickets sold · {item.admissions} admissions recorded</span></div><strong>₱{Number(item.ticket_value).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong></article>) : <p className="result-muted">No ticket sales recorded for this production.</p>}
+            </section>
             <section className="overview-panel reports-performance-panel">
               <div className="overview-panel-heading"><div><h3>Individual performances</h3><p>Ticket sales and scanned admissions by scheduled performance</p></div></div>
-              {reports.performances.length ? <div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>Production / performance</th><th>Date &amp; venue</th><th>Tickets sold</th><th>Admissions</th><th>Ticket value</th></tr></thead><tbody>{reports.performances.map(item=><tr key={item.id}><td><strong>{item.title}</strong><small>{item.status.replaceAll('_',' ')}</small></td><td>{new Date(item.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})}<small>{item.venue_name}</small></td><td>{item.tickets_sold}</td><td>{item.admissions}</td><td>₱{Number(item.ticket_value).toLocaleString('en-PH',{minimumFractionDigits:2})}</td></tr>)}</tbody></table></div> : <p className="result-muted">No performance ticket activity for this period.</p>}
+              {reports.performances.length ? <div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>Production / performance</th><th>Date &amp; venue</th><th>Tickets sold</th><th>Admissions</th><th>Ticket value</th></tr></thead><tbody>{reports.performances.map(item=><tr key={item.id}><td><strong>{item.title}</strong><small>{item.status.replaceAll('_',' ')}</small></td><td>{new Date(item.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})}<small>{item.venue_name}</small></td><td>{item.tickets_sold}</td><td>{item.admissions}</td><td>₱{Number(item.ticket_value).toLocaleString('en-PH',{minimumFractionDigits:2})}</td></tr>)}</tbody></table></div> : <p className="result-muted">No performance ticket activity recorded for this production.</p>}
             </section>
-            <p className="reports-footnote">Revenue is based on successful payment records, less refunds marked succeeded. Production and performance ticket value uses the listed ticket category prices. Admissions count tickets successfully clocked in by staff. Pending bookings are a current outstanding count, not limited by the selected date range.</p>
+            <p className="reports-footnote">This is a lifetime production report, not a daily sales report. Gross ticket sales use ticket category prices for tickets sold, including tickets later refunded. Net ticket sales subtract refunds marked succeeded. Admissions count tickets successfully clocked in by staff.</p>
           </>}
         </section>}
 
