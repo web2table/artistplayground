@@ -46,7 +46,7 @@ export default function SetStaffPasswordPage() {
   }
 
   return (
-    <main style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', padding: '3rem 1.5rem' }}>
+    <main style={{ boxSizing: 'border-box', width: '100%', minHeight: '100svh', display: 'grid', placeItems: 'center', padding: '2rem 1.25rem', background: '#080a0c' }}>
       <section style={{ width: '100%', maxWidth: 480, background: '#111', color: '#fff', padding: '2rem', border: '1px solid #333', borderRadius: 12 }}>
         <p style={{ color: '#00a8d6', letterSpacing: '.12em', fontSize: '.75rem' }}>ARTIST PLAYGROUND</p>
         <h1 style={{ color: '#f5e900', marginBottom: '.75rem' }}>Set your password</h1>
