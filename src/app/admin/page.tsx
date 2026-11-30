@@ -21,6 +21,7 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
   const [roleMenuId, setRoleMenuId] = useState('');
+  const [roleMenuPosition, setRoleMenuPosition] = useState<{top:number;left:number;width:number}|null>(null);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [noticeType, setNoticeType] = useState<'success' | 'error'>('success');
@@ -371,12 +372,12 @@ export default function AdminDashboardPage() {
                 {staff.map(member => <tr key={member.user_id}>
                   <td><strong>{member.display_name}</strong><small>{member.email}</small></td>
                   <td><div className="admin-role-picker">
-                    <button type="button" className={`admin-role-trigger${roleMenuId===member.user_id?' is-open':''}`} aria-label={`Role for ${member.display_name}`} aria-haspopup="listbox" aria-expanded={roleMenuId===member.user_id} disabled={busyId===member.user_id} onClick={()=>setRoleMenuId(current=>current===member.user_id?'':member.user_id)}>
+                    <button type="button" className={`admin-role-trigger${roleMenuId===member.user_id?' is-open':''}`} aria-label={`Role for ${member.display_name}`} aria-haspopup="listbox" aria-expanded={roleMenuId===member.user_id} disabled={busyId===member.user_id} onClick={event=>{if(roleMenuId===member.user_id){setRoleMenuId('');setRoleMenuPosition(null);return;}const rect=event.currentTarget.getBoundingClientRect();setRoleMenuId(member.user_id);setRoleMenuPosition({top:rect.bottom+5,left:rect.left,width:rect.width});}}>
                       <span>{member.role==='system_admin'?'System Admin':'Management'}</span><span className="admin-role-chevron">⌄</span>
                     </button>
-                    {roleMenuId===member.user_id&&<div className="admin-role-menu" role="listbox" aria-label={`Choose role for ${member.display_name}`}>
-                      <button type="button" role="option" aria-selected={member.role==='staff'} className={member.role==='staff'?'selected':''} onClick={()=>{setRoleMenuId('');if(member.role!=='staff')void updateStaff(member,{role:'staff'});}}>Management</button>
-                      <button type="button" role="option" aria-selected={member.role==='system_admin'} className={member.role==='system_admin'?'selected':''} onClick={()=>{setRoleMenuId('');if(member.role!=='system_admin')void updateStaff(member,{role:'system_admin'});}}>System Admin</button>
+                    {roleMenuId===member.user_id&&<div className="admin-role-menu" style={roleMenuPosition?{top:roleMenuPosition.top,left:roleMenuPosition.left,width:roleMenuPosition.width}:undefined} role="listbox" aria-label={`Choose role for ${member.display_name}`}>
+                      <button type="button" role="option" aria-selected={member.role==='staff'} className={member.role==='staff'?'selected':''} onClick={()=>{setRoleMenuId('');setRoleMenuPosition(null);if(member.role!=='staff')void updateStaff(member,{role:'staff'});}}>Management</button>
+                      <button type="button" role="option" aria-selected={member.role==='system_admin'} className={member.role==='system_admin'?'selected':''} onClick={()=>{setRoleMenuId('');setRoleMenuPosition(null);if(member.role!=='system_admin')void updateStaff(member,{role:'system_admin'});}}>System Admin</button>
                     </div>}
                   </div></td>
                   <td><span className={`status ${!member.active ? 'inactive' : member.email_confirmed ? 'active' : 'pending'}`}>{!member.active ? 'Inactive' : member.email_confirmed ? 'Active' : 'Invitation pending'}</span></td>
@@ -435,7 +436,7 @@ export default function AdminDashboardPage() {
         .admin-role-trigger:focus-visible{outline:2px solid #00c8f5;outline-offset:2px}
         .admin-role-trigger:disabled{opacity:.55;cursor:wait}
         .admin-role-chevron{color:#62cce8;font-size:.9rem;line-height:1}
-        .admin-role-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:60;width:100%;min-width:100%;box-sizing:border-box;padding:4px;border:1px solid #394650;border-radius:8px;background:#111820;box-shadow:0 12px 30px #000b}
+        .admin-role-menu{position:fixed;z-index:9999;min-width:120px;box-sizing:border-box;padding:4px;border:1px solid #394650;border-radius:8px;background:#111820;box-shadow:0 12px 30px #000b}
         .admin-role-menu button{display:block;width:100%;padding:.55rem .65rem;border:0;border-radius:5px;background:transparent;color:#dce3eb;text-align:left;font:inherit;font-size:.72rem;white-space:nowrap;cursor:pointer}
         .admin-role-menu button:hover,.admin-role-menu button.selected{background:#17313b;color:#8ce8ff}
         .admin-role-menu button:focus-visible{outline:1px solid #00c8f5;outline-offset:-1px}
