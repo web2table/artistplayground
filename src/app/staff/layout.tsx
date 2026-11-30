@@ -107,7 +107,7 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
           <button type="button" onClick={signOut}>Sign out</button>
         </div>
       </aside>
-      <div className="ap-staff-page">{authReady && profile ? <StaffSessionContext.Provider value={profile}>{children}</StaffSessionContext.Provider> : authError ? <main className="ap-staff-auth-state" role="alert"><h1>Unable to verify session</h1><p>{authError}</p><button type="button" onClick={() => window.location.reload()}>Try again</button></main> : <main className="ap-staff-auth-state" aria-live="polite"><span className="ap-staff-auth-spinner" aria-hidden="true" />Verifying management access…</main>}</div>
+      <div className="ap-staff-page">{authReady && profile ? <StaffSessionContext.Provider value={profile}>{children}</StaffSessionContext.Provider> : authError ? <main className="ap-staff-auth-state" role="alert"><h1>Unable to verify session</h1><p>{authError}</p><button type="button" onClick={() => window.location.reload()}>Try again</button></main> : <main className="ap-staff-auth-state" aria-live="polite" style={{ boxSizing: "border-box", width: "100%", minHeight: "100svh", display: "flex", alignItems: "center", justifyContent: "center", gap: ".75rem", padding: "2rem", textAlign: "center", color: "#dce2e9", background: "#080a0c" }}><span className="ap-staff-auth-spinner" aria-hidden="true" /> <span>Verifying management access…</span></main>}</div>
     </div>
   );
 }
