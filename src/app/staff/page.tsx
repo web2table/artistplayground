@@ -712,8 +712,8 @@ export default function StaffDashboardPage() {
           </section>
         </section>}
 {activeTab === 'reports' && <section className="staff-section" id="reports">
-          <div className="reports-heading-actions">
-            <button type="button" className="primary-button reports-export-button" onClick={exportReportsToExcel} disabled={!reports || reportsLoading}>↓ Export Excel</button>
+          <div className="reports-heading-actions" style={{display:'flex',justifyContent:'flex-end',marginBottom:'12px'}}>
+            <button type="button" className="primary-button reports-export-button" style={{width:'auto'}} onClick={exportReportsToExcel} disabled={!reports || reportsLoading}>↓ Export Excel</button>
           </div>
           <div className="reports-filters">
             <div className="reports-production-field">
