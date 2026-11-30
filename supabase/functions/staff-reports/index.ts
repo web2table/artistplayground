@@ -72,17 +72,19 @@ Deno.serve(async (req: Request) => {
   // A production report is lifetime ticket sales, not a date-windowed transaction report.
   // Keep refunded tickets in gross sales, then subtract successful refunds below.
   const soldTickets = productionTickets.filter(ticket => ["issued", "redeemed", "refunded"].includes(ticket.status));
-  const tickets = soldTickets.filter(ticket => ["issued", "redeemed"].includes(ticket.status));
   const bookingIds = new Set(soldTickets.map(ticket => ticket.booking_id));
   const bookingTicketValues = new Map<string, number>();
   const selectedProductionTicketValues = new Map<string, number>();
-  for (const ticket of soldTickets) {
+  const allSoldTickets = allTickets.filter(ticket => ["issued", "redeemed", "refunded"].includes(ticket.status));
+  for (const ticket of allSoldTickets) {
     const category: any = categoryById.get(ticket.ticket_category_id);
     if (!category) continue;
     const value = Number(category.price);
     bookingTicketValues.set(ticket.booking_id, (bookingTicketValues.get(ticket.booking_id) ?? 0) + value);
     const performance: any = performanceById.get(ticket.performance_id);
-    if (performance) selectedProductionTicketValues.set(ticket.booking_id, (selectedProductionTicketValues.get(ticket.booking_id) ?? 0) + value);
+    if (performance && (!productionId || performance.production_id === productionId)) {
+      selectedProductionTicketValues.set(ticket.booking_id, (selectedProductionTicketValues.get(ticket.booking_id) ?? 0) + value);
+    }
   }
   const grossTicketSales = soldTickets.reduce((sum, ticket) => {
     const category: any = categoryById.get(ticket.ticket_category_id);
