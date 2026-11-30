@@ -330,3 +330,11 @@
 .ap-event-modal-close:hover{border-color:#00c8f5;color:#8ce8ff}
 .ap-event-modal .prod-form{margin:0}
 @media(max-width:640px){.ap-events-toolbar{align-items:flex-start;flex-direction:column}.ap-event-create-button{width:100%}.ap-event-modal-backdrop{align-items:flex-start;padding:.65rem}.ap-event-modal{max-height:calc(100vh - 1.3rem);padding:.9rem;border-radius:11px}.ap-event-modal .prod-form{grid-template-columns:minmax(0,1fr)}.ap-event-modal .prod-field.full{grid-column:auto}}
+
+/* Event modal primary action */
+.ap-event-modal .ap-staff-event-actions{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin-top:.15rem}
+.ap-event-modal .ap-event-submit-button{display:inline-flex;align-items:center;justify-content:center;grid-column:auto;min-width:112px;min-height:40px;padding:.55rem 1rem!important;border:1px solid #286174!important;border-radius:8px;background:#102630!important;color:#9beaff!important;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.ap-event-modal .ap-event-submit-button:hover:not(:disabled){background:#153846!important;border-color:#16bde8!important;color:#c5f5ff!important}
+.ap-event-modal .ap-event-submit-button:active:not(:disabled){transform:translateY(1px)}
+.ap-event-modal .ap-event-submit-button:focus-visible{outline:2px solid #16bde8;outline-offset:3px}
+.ap-event-modal .ap-event-submit-button:disabled{opacity:.55;cursor:wait}
