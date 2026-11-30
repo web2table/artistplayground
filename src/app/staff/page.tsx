@@ -19,7 +19,8 @@ type OverviewData = {
 };
 type StaffReportData = {
   generated_at: string;
-  filters: { from: string; to: string };
+  filters: { production_id: string };
+  available_productions: { id: string; title: string; status: string }[];
   metrics: { paid_revenue: number; successful_refunds: number; net_revenue: number; paid_transactions: number; tickets_sold: number; admissions: number; completed_show_attendance_rate: number | null; completed_show_tickets: number; completed_show_admissions: number; pending_bookings: number };
   payment_methods: { method: string; transactions: number; amount: number }[];
   productions: { production_id: string; title: string; tickets_sold: number; ticket_value: number; admissions: number }[];
@@ -80,8 +81,7 @@ export default function StaffDashboardPage() {
   const [reports, setReports] = useState<StaffReportData | null>(null);
   const [reportsLoading, setReportsLoading] = useState(false);
   const [reportsError, setReportsError] = useState('');
-  const [reportsFrom, setReportsFrom] = useState('');
-  const [reportsTo, setReportsTo] = useState('');
+  const [reportsProductionId, setReportsProductionId] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -146,12 +146,11 @@ export default function StaffDashboardPage() {
     const green = 'FFE8F5EC';
     const pesoFormat = '₱#,##0.00;[Red](₱#,##0.00)';
     const generatedAt = new Date(reports.generated_at);
-    const period = reports.filters.from || reports.filters.to
-      ? `${reports.filters.from || 'Beginning'} to ${reports.filters.to || 'Today'}`
-      : 'All recorded activity';
-    const datePart = reports.filters.from || reports.filters.to
-      ? `_${reports.filters.from || 'start'}_to_${reports.filters.to || 'today'}`
-      : '_all-time';
+    const selectedProduction = reports.available_productions.find(item => item.id === reports.filters.production_id);
+    const period = selectedProduction?.title || 'All productions';
+    const datePart = reports.filters.production_id
+      ? `_${(selectedProduction?.title || 'selected-production').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+      : '_all-productions';
 
     const applyTitle = (sheet: ExcelJS.Worksheet, title: string, subtitle: string, lastCol: number) => {
       sheet.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
@@ -338,12 +337,12 @@ export default function StaffDashboardPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function loadReports(from = reportsFrom, to = reportsTo) {
+  async function loadReports(productionId = reportsProductionId) {
     setReportsLoading(true); setReportsError('');
     try {
       const supabase = createStaffSupabaseBrowserClient();
       const { data, error } = await supabase.functions.invoke('staff-reports', {
-        body: { from, to },
+        body: { production_id: productionId || null },
       });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to load reports.');
       setReports(data as StaffReportData);
@@ -573,7 +572,7 @@ export default function StaffDashboardPage() {
               <article className="overview-metric"><span>Published productions</span><strong>{overview.metrics.active_productions}</strong><small>Currently published shows</small></article>
               <article className="overview-metric"><span>Upcoming performances</span><strong>{overview.metrics.upcoming_performances}</strong><small>Scheduled future performances</small></article>
               <article className="overview-metric"><span>Tickets issued</span><strong>{overview.metrics.tickets_issued.toLocaleString('en-PH')}</strong><small>Issued and valid admission tickets</small></article>
-              <article className="overview-metric"><span>Pending bookings</span><strong>{overview.metrics.pending_bookings}</strong><small>Awaiting payment confirmation</small></article>
+              <article className="overview-metric"><span>Pending bookings · all productions</span><strong>{overview.metrics.pending_bookings}</strong><small>Awaiting payment confirmation</small></article>
               <article className="overview-metric overview-revenue"><span>Paid revenue</span><strong>₱{overview.metrics.paid_revenue.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><small>Payments with paid status</small></article>
             </div>
             <div className="overview-panel">
@@ -677,15 +676,18 @@ export default function StaffDashboardPage() {
             </div>
           </div>
           <div className="reports-filters">
-            <label>From <input type="date" value={reportsFrom} max={reportsTo || undefined} onChange={e=>setReportsFrom(e.target.value)}/></label>
-            <label>To <input type="date" value={reportsTo} min={reportsFrom || undefined} onChange={e=>setReportsTo(e.target.value)}/></label>
-            <button type="button" className="outline-button" onClick={()=>{setReportsFrom('');setReportsTo('');void loadReports('','');}}>All time</button>
-            <button type="button" className="primary-button" onClick={()=>void loadReports()} disabled={reportsLoading}>Apply filters</button>
+            <label>Production
+              <select value={reportsProductionId} onChange={e=>setReportsProductionId(e.target.value)}>
+                <option value="">All productions</option>
+                {(reports?.available_productions ?? []).map(production => <option key={production.id} value={production.id}>{production.title}</option>)}
+              </select>
+            </label>
+            <button type="button" className="primary-button" onClick={()=>void loadReports(reportsProductionId)} disabled={reportsLoading}>Apply production</button>
           </div>
           {reportsError && <p className="booking-message reports-error" role="alert">{reportsError}</p>}
           {reportsLoading && !reports && <p className="result-muted">Loading sales and attendance data…</p>}
           {reports && <>
-            <p className="reports-updated">Data generated {new Date(reports.generated_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})} · {reports.filters.from || reports.filters.to ? `Filtered period: ${reports.filters.from || 'Beginning'} to ${reports.filters.to || 'Today'}` : 'All recorded activity'}</p>
+            <p className="reports-updated">Data generated {new Date(reports.generated_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})} · {reports.filters.production_id ? `Production: ${reports.available_productions.find(item=>item.id===reports.filters.production_id)?.title || 'Selected production'}` : 'All productions'}</p>
             <div className="overview-metrics reports-metrics">
               <article className="overview-metric overview-revenue"><span>Net revenue</span><strong>₱{Number(reports.metrics.net_revenue).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong><small>Paid transactions less successful refunds</small></article>
               <article className="overview-metric"><span>Paid revenue</span><strong>₱{Number(reports.metrics.paid_revenue).toLocaleString('en-PH',{minimumFractionDigits:2})}</strong><small>{reports.metrics.paid_transactions} verified paid transactions</small></article>
