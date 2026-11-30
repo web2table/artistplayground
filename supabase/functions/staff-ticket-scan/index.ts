@@ -18,7 +18,36 @@ Deno.serve(async(req:Request)=>{
  const auth=createClient(url,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});const {data:authData,error:authError}=await auth.auth.getUser(token);if(authError||!authData.user)return json({error:"Unauthorized."},401);
  const db=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});const {data:profile,error:profileError}=await db.from("staff_profiles").select("role,active").eq("user_id",authData.user.id).maybeSingle();
  if(profileError)return json({error:"Unable to verify staff access."},500);if(!profile?.active||!["staff","system_admin"].includes(profile.role))return json({error:"An active staff account is required."},403);
- let body:{action?:string;credential?:string;device_label?:string};try{body=await req.json();}catch{return json({error:"Invalid request body."},400);}
+ let body:{action?:string;credential?:string;device_label?:string;performance_id?:string};try{body=await req.json();}catch{return json({error:"Invalid request body."},400);}
+ if(body.action==="audience_performances"){
+  const {data,error}=await db.from("performances").select("id,starts_at,venue_name,productions!inner(title)").neq("status","cancelled").order("starts_at",{ascending:false}).limit(100);
+  if(error)return json({error:"Unable to load performances."},500);
+  return json({ok:true,performances:(data??[]).map((item:any)=>({id:item.id,starts_at:item.starts_at,venue_name:item.venue_name,production_title:item.productions?.title??"Production"}))});
+ }
+ if(body.action==="audience_list"){
+  const performanceId=typeof body.performance_id==="string"?body.performance_id:"";
+  if(!/^[0-9a-f-]{36}$/i.test(performanceId))return json({error:"Select a valid performance."},400);
+  const [performanceResult,ticketResult]=await Promise.all([
+   db.from("performances").select("id,starts_at,venue_name,productions!inner(title)").eq("id",performanceId).maybeSingle(),
+   db.from("tickets").select("id,ticket_reference,status,redeemed_at,booking_id,attendees!inner(full_name,birth_date),ticket_categories!inner(name),bookings!inner(status)").eq("performance_id",performanceId).in("status",["issued","redeemed"]).order("issued_at",{ascending:true}).range(0,4999)
+  ]);
+  if(performanceResult.error||ticketResult.error)return json({error:"Unable to load audience records."},500);
+  if(!performanceResult.data)return json({error:"Performance not found."},404);
+  const eligible=(ticketResult.data??[]).filter((row:any)=>row.bookings?.status==="confirmed");
+  const bookingIds=[...new Set(eligible.map((row:any)=>row.booking_id))],paidBookingIds=new Set<string>();
+  for(let i=0;i<bookingIds.length;i+=200){
+   const {data:payments,error}=await db.from("payments").select("booking_id").in("booking_id",bookingIds.slice(i,i+200)).eq("status","paid");
+   if(error)return json({error:"Unable to verify ticket payments."},500);
+   for(const payment of payments??[])paidBookingIds.add(payment.booking_id);
+  }
+  const tickets=eligible.filter((row:any)=>paidBookingIds.has(row.booking_id)).map((row:any)=>({
+   ticket_id:row.id,ticket_reference:row.ticket_reference,attendee_name:row.attendees?.full_name??"Unknown attendee",
+   birth_date:row.attendees?.birth_date??"",ticket_category:row.ticket_categories?.name??"Ticket",
+   status:row.status==="redeemed"?"inside":"not_inside",redeemed_at:row.redeemed_at??null
+  }));
+  const inside=tickets.filter((row:any)=>row.status==="inside").length,performance:any=performanceResult.data;
+  return json({ok:true,performance:{id:performance.id,starts_at:performance.starts_at,venue_name:performance.venue_name,production_title:performance.productions?.title??"Production"},totals:{total:tickets.length,inside,not_inside:tickets.length-inside},tickets,refreshed_at:new Date().toISOString()});
+ }
  const credential=typeof body.credential==="string"?body.credential.trim():"";if(!credential||credential.length>512)return json({error:"Scan a ticket QR code or enter its ticket reference."},400);
  const reference=normalizeCredential(credential),lookupCredential=reference??await sha256(credential);
  const ticketQuery=db.from("tickets").select("id,ticket_reference,status,booking_id,attendee_id,performance_id,ticket_category_id");
