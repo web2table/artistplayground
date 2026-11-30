@@ -82,6 +82,7 @@ export default function StaffDashboardPage() {
   const [reportsLoading, setReportsLoading] = useState(false);
   const [reportsError, setReportsError] = useState('');
   const [reportsProductionId, setReportsProductionId] = useState('');
+  const [reportsProductionMenuOpen, setReportsProductionMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -674,12 +675,29 @@ export default function StaffDashboardPage() {
             </div>
           </div>
           <div className="reports-filters">
-            <label>Production
-              <select value={reportsProductionId} onChange={e=>setReportsProductionId(e.target.value)}>
-                <option value="">All productions</option>
-                {(reports?.available_productions ?? []).map(production => <option key={production.id} value={production.id}>{production.title}</option>)}
-              </select>
-            </label>
+            <div className="reports-production-field">
+              <span className="reports-production-label" id="reports-production-label">Production</span>
+              <div className="reports-production-picker">
+                <button
+                  type="button"
+                  className="reports-production-trigger"
+                  aria-labelledby="reports-production-label"
+                  aria-haspopup="listbox"
+                  aria-expanded={reportsProductionMenuOpen}
+                  aria-controls="reports-production-options"
+                  onClick={()=>setReportsProductionMenuOpen(open=>!open)}
+                  onKeyDown={e=>{if(e.key==='Escape')setReportsProductionMenuOpen(false);}}
+                  disabled={reportsLoading}
+                >
+                  <span>{reportsProductionId ? reports?.available_productions.find(item=>item.id===reportsProductionId)?.title || 'Selected production' : 'All productions'}</span>
+                  <span className="reports-production-chevron" aria-hidden="true">⌄</span>
+                </button>
+                {reportsProductionMenuOpen && <div className="reports-production-options" id="reports-production-options" role="listbox" aria-labelledby="reports-production-label">
+                  <button type="button" role="option" aria-selected={!reportsProductionId} className={!reportsProductionId?'selected':''} onClick={()=>{setReportsProductionId('');setReportsProductionMenuOpen(false);}}>All productions</button>
+                  {(reports?.available_productions ?? []).map(production => <button type="button" role="option" aria-selected={reportsProductionId===production.id} className={reportsProductionId===production.id?'selected':''} key={production.id} onClick={()=>{setReportsProductionId(production.id);setReportsProductionMenuOpen(false);}}>{production.title}</button>)}
+                </div>}
+              </div>
+            </div>
             <button type="button" className="primary-button" onClick={()=>void loadReports(reportsProductionId)} disabled={reportsLoading}>Apply production</button>
           </div>
           {reportsError && <p className="booking-message reports-error" role="alert">{reportsError}</p>}
