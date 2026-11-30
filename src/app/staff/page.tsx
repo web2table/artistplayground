@@ -446,8 +446,8 @@ export default function StaffDashboardPage() {
     }catch(err){setAudienceError(err instanceof Error?err.message:'Unable to load audience list.');}
     finally{if(!quiet)setAudienceLoading(false);}
   }
-  useEffect(()=>{if(activeTab==='scanner'&&profile)void loadAudiencePerformances();},[activeTab,profile]);
-  useEffect(()=>{if(activeTab!=='scanner'||!audiencePerformanceId)return;void loadAudience(audiencePerformanceId);
+  useEffect(()=>{if(activeTab==='audience'&&profile)void loadAudiencePerformances();},[activeTab,profile]);
+  useEffect(()=>{if(activeTab!=='audience'||!audiencePerformanceId)return;void loadAudience(audiencePerformanceId);
     const timer=window.setInterval(()=>void loadAudience(audiencePerformanceId,true),10000);return()=>window.clearInterval(timer);
   },[activeTab,audiencePerformanceId]);
 
@@ -666,6 +666,9 @@ export default function StaffDashboardPage() {
             </div>}
           </div>
 
+        </section>}
+{activeTab === 'audience' && <section className="staff-section" id="audience">
+          <div className="section-heading"><div><h2 className="staff-page-title">Audience monitor</h2><p>Monitor theater attendance by performance and see which ticket holders have entered.</p></div></div>
           <section className="booking-lookup-panel audience-monitor" aria-label="Live audience monitor">
             <div className="section-heading audience-monitor-heading"><div><h2 className="staff-page-title">Live audience monitor</h2><p>See who has entered and who is still outside for each performance.</p></div>
               <button type="button" className="outline-button" onClick={()=>audiencePerformanceId&&void loadAudience(audiencePerformanceId)} disabled={audienceLoading||!audiencePerformanceId}>{audienceLoading?'Refreshing…':'Refresh'}</button></div>
