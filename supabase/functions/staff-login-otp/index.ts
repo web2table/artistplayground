@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@6.9.16";
 
 // This endpoint has its own password, staff-role, OTP and rate-limit checks.
  // It does not use browser cookies, so wildcard CORS is appropriate and avoids
@@ -50,10 +51,14 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const resendKey = Deno.env.get("RESEND_API_KEY");
-  const from = Deno.env.get("TICKET_EMAIL_FROM");
+  const smtpHost = Deno.env.get("SMTP_HOST");
+  const smtpPort = Number(Deno.env.get("SMTP_PORT") ?? "465");
+  const smtpUser = Deno.env.get("SMTP_USER");
+  const smtpPass = Deno.env.get("SMTP_PASS");
+  const fromEmail = Deno.env.get("OTP_FROM_EMAIL");
+  const fromName = Deno.env.get("OTP_FROM_NAME") ?? "Artist Playground Security";
 
-  if (!supabaseUrl || !anonKey || !serviceKey || !resendKey || !from) {
+  if (!supabaseUrl || !anonKey || !serviceKey || !smtpHost || !smtpUser || !smtpPass || !fromEmail || !Number.isInteger(smtpPort)) {
     return json(origin, { error: "Login verification is not configured. Contact your system administrator." }, 500);
   }
 
@@ -130,24 +135,28 @@ Deno.serve(async (req: Request) => {
 
     const html = `<!doctype html><html><body style="margin:0;padding:32px;background:#080a0c;font-family:Arial,sans-serif;color:#f4f6f8"><div style="max-width:520px;margin:0 auto;padding:32px;background:#111820;border:1px solid #293746;border-radius:14px"><div style="font-size:12px;font-weight:800;letter-spacing:2px;color:#00b8df">ARTIST PLAYGROUND</div><h1 style="font-size:24px;margin:22px 0 8px">Your sign-in verification code</h1><p style="color:#bdc7d2;line-height:1.6">Use this one-time code to finish signing in to the management workspace.</p><div style="margin:26px 0;padding:18px;text-align:center;border:1px solid #34495e;border-radius:10px;background:#080d13;font-size:34px;font-weight:800;letter-spacing:10px;color:#f5e900">${code}</div><p style="color:#bdc7d2;line-height:1.6">This code expires in 5 minutes and can be used once. If you did not try to sign in, you can ignore this email and consider changing your password.</p><p style="font-size:12px;color:#83909e;margin-top:26px">Artist Playground · Authorized personnel only.</p></div></body></html>`;
 
-    const sent = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${resendKey}`,
-        "Content-Type": "application/json",
-        "Idempotency-Key": `artist-playground-login-otp-${challenge.id}`,
-      },
-      body: JSON.stringify({
-        from,
-        to: [email],
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: { user: smtpUser, pass: smtpPass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    });
+    try {
+      await transporter.sendMail({
+        from: { name: fromName, address: fromEmail },
+        to: email,
         subject: "Your Artist Playground sign-in code",
         html,
         text: `Your Artist Playground sign-in code is ${code}. It expires in 5 minutes and can be used once.`,
-      }),
-    });
-    if (!sent.ok) {
+      });
+    } catch {
       await admin.from("staff_login_otp_challenges").update({ consumed_at: new Date().toISOString() }).eq("id", challenge.id);
-      return json(origin, { error: "We could not send your verification email. Please try again later." }, 502);
+      return json(origin, { error: "We could not send your verification email. Please check the security mailbox SMTP settings and try again." }, 502);
+    } finally {
+      transporter.close();
     }
 
     return json(origin, { ok: true, challenge_id: challenge.id, masked_email: maskEmail(email) });
