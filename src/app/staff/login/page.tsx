@@ -70,7 +70,7 @@ export default function StaffLoginPage() {
         {message && <p className="staff-auth-error" role="alert">{message}</p>}
         <form onSubmit={handleSubmit} className="staff-auth-form">
           <label htmlFor="email">Email address</label>
-          <input id="email" name="email" type="email" autoComplete="username" required />
+          <input id="email" name="email" type="email" autoComplete="username" placeholder="Enter your email address" required />
           <label htmlFor="password">Password</label>
           <div className="staff-auth-password">
             <input
@@ -78,6 +78,7 @@ export default function StaffLoginPage() {
               name="password"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
+              placeholder="Enter your password"
               value={passwordValue}
               onChange={event => setPasswordValue(event.target.value)}
               required
