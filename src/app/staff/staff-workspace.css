@@ -386,3 +386,15 @@
 .prod-panel.prod-create-toolbar>.prod-panel-heading>div{min-width:0}
 .prod-panel.prod-create-toolbar .prod-add-category{flex:0 0 auto;white-space:nowrap}
 @media(max-width:640px){.prod-panel.prod-create-toolbar>.prod-panel-heading{align-items:flex-start;flex-direction:column}.prod-panel.prod-create-toolbar .prod-add-category{align-self:flex-start}}
+
+/* Managed show cards: let performance and ticket summaries use the full card width */
+.prod-managed-show-row{align-items:stretch}
+.prod-managed-show-info{width:100%;min-width:0;box-sizing:border-box}
+.prod-managed-show-performances{width:100%;min-width:0;box-sizing:border-box}
+.prod-managed-show-performance{width:100%;min-width:0;box-sizing:border-box}
+.prod-managed-show-performance .prod-category{width:100%;box-sizing:border-box}
+@media(max-width:760px){
+  .prod-managed-show-row{align-items:stretch}
+  .prod-managed-show-info{width:100%}
+  .prod-managed-show-performance{width:100%}
+}
