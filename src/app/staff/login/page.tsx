@@ -122,7 +122,7 @@ export default function StaffLoginPage() {
         .staff-auth-password-toggle:hover{color:#f5e900}
         .staff-auth-password-toggle:focus-visible{outline:2px solid #00a8d6;outline-offset:1px}
         .staff-auth-password-toggle svg{width:1.2rem;height:1.2rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-        .staff-auth-form button{width:100%;margin-top:1rem;padding:.85rem;border:0;border-radius:.45rem;background:#f5e900;color:#000;font:inherit;font-weight:800;cursor:pointer}
+        .staff-auth-form button[type="submit"]{width:100%;margin-top:1rem;padding:.85rem;border:0;border-radius:.45rem;background:#f5e900;color:#000;font:inherit;font-weight:800;cursor:pointer}
       `}</style>
     </section>
   );
