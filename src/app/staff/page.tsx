@@ -170,7 +170,7 @@ export default function StaffDashboardPage() {
       sheet.getRow(2).height = 25;
       sheet.mergeCells(3, 1, 3, lastCol);
       const meta = sheet.getCell(3, 1);
-      meta.value = `${subtitle}  |  Period: ${period}  |  Generated: ${generatedAt.toLocaleString('en-PH')}`;
+      meta.value = `${subtitle}  |  Production: ${period}  |  Generated: ${generatedAt.toLocaleString('en-PH')}`;
       meta.font = { name: 'Aptos', size: 9, color: { argb: muted }, italic: true };
       meta.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAF0F5' } };
       meta.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
