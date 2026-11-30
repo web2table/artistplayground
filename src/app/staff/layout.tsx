@@ -92,7 +92,7 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
         <button className={`ap-staff-menu-toggle ${menuOpen ? 'is-open' : ''}`} type="button" onClick={() => setMenuOpen(value => !value)} aria-expanded={menuOpen} aria-controls="ap-staff-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}>
           <span><i /><i /><i /></span>
         </button>
-        <nav id="ap-staff-navigation" className={`ap-staff-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Management navigation">
+        <nav id="ap-staff-navigation" className={`ap-staff-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Management navigation" onClick={event => { if ((event.target as HTMLElement).closest('a')) setMenuOpen(false); }}>
           <p className="ap-staff-nav-label">WORKSPACE</p>
           {links.slice(0, 1).map(link => <a key={link.label} className={link.active ? 'active' : ''} href={link.href}><span>{link.icon}</span>{link.label}</a>)}
           <p className="ap-staff-nav-label">MANAGEMENT</p>
