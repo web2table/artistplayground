@@ -94,6 +94,7 @@ export default function StaffProductionsPage() {
   const [venueAddress, setVenueAddress] = useState('');
   const [capacity, setCapacity] = useState('50');
   const [newCategories, setNewCategories] = useState([{ name: 'General Admission', price: '100', allocation: '50' }]);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
 
   const invoke = async (body: Record<string, unknown>) => {
     const supabase = createStaffSupabaseBrowserClient();
@@ -153,6 +154,7 @@ export default function StaffProductionsPage() {
       setMessage(data.message || 'Show created.');
       setTitle(''); setDescription(''); setPosterUrl(''); setStartsAt(''); setDoorsAt(''); setVenue(''); setVenueAddress('');
       setCapacity('50'); setNewCategories([{ name: 'General Admission', price: '100', allocation: '50' }]);
+      setCreateModalOpen(false);
       await loadProductions();
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to create show.'); }
     finally { setSaving(false); }
@@ -218,8 +220,11 @@ export default function StaffProductionsPage() {
         <header className="prod-header"><div><h1 className="staff-page-title">Productions</h1><p>Create shows, schedule performances, and configure ticket inventory.</p></div><button className="prod-refresh" type="button" onClick={() => void loadProductions()} disabled={loading}>Refresh</button></header>
         {error && <div className="prod-alert error" role="alert">{error}</div>}
         {message && <div className="prod-alert success" role="status">{message}</div>}
-        <section className="prod-panel">
-          <div className="prod-panel-heading"><div><h2>Create a show</h2><p>A show is created with its first performance and ticket category.</p></div><span className="prod-plus">＋</span></div>
+        <div className="prod-create-toolbar"><div><h2>Shows</h2><p>Create a show, schedule its first performance, and configure ticket categories.</p></div><button type="button" className="prod-create-open-button" onClick={()=>{setError('');setMessage('');setCreateModalOpen(true);}}>＋ Create show</button></div>
+        {createModalOpen && <>
+<div className="prod-modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!saving&&!posterUploading){setCreateModalOpen(false);setError('');}}}>
+          <section className="prod-modal prod-create-modal" role="dialog" aria-modal="true" aria-labelledby="create-show-title">
+          <div className="prod-panel-heading"><div><h2 id="create-show-title">Create a show</h2><p>A show is created with its first performance and ticket category.</p></div><button type="button" className="prod-modal-close" aria-label="Close create show" onClick={()=>{setCreateModalOpen(false);setError('');}} disabled={saving||posterUploading}>×</button></div>
           <form className="prod-form" onSubmit={createProduction}>
             <div className="prod-field full"><label htmlFor="show-title">Show title</label><input id="show-title" value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. TEST SHOW – DO NOT PURCHASE" required maxLength={160}/></div>
             <div className="prod-field full"><label htmlFor="show-description">Description</label><textarea id="show-description" value={description} onChange={e=>setDescription(e.target.value)} placeholder="Short description of the production" rows={3}/></div>
@@ -239,9 +244,11 @@ export default function StaffProductionsPage() {
               </div>
             </div>)}
             <div className="prod-form-note"><strong>Publishing safety</strong><span>New shows are saved as drafts. You can review the details before publishing them to the public ticket catalog.</span></div>
-            <button className="prod-submit" type="submit" disabled={saving}>{saving ? 'Creating show…' : 'Create show'}</button>
+            <button className="prod-create-submit" type="submit" disabled={saving||posterUploading}>{saving ? 'Creating…' : 'Create'}</button>
           </form>
-        </section>
+          </section></div>
+        
+        </>}
         {editing && <div className="prod-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !saving) setEditing(null); }}><section className="prod-modal" role="dialog" aria-modal="true" aria-labelledby="edit-show-title">
           <div className="prod-panel-heading"><div><h2 id="edit-show-title">Edit show</h2><p>Changes apply to the existing public listing. Published status is preserved.</p></div><button type="button" className="prod-modal-close" aria-label="Close edit show" onClick={()=>setEditing(null)} disabled={saving}>×</button></div>
           <form className="prod-form" onSubmit={saveEdit}>
