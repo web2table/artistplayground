@@ -429,13 +429,13 @@ export default function AdminDashboardPage() {
         .overview-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem}.overview-heading h2{font-size:1rem;margin:0}.overview-panel{margin-top:1rem}.production-admin-performance{border-top:1px solid #282d35;margin-top:1rem;padding-top:.4rem}.production-admin-performance table{min-width:720px}.overview-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 0;border-top:1px solid #282d35;font-size:.75rem}.overview-row>div{display:grid;gap:.3rem;min-width:0}.overview-row strong{color:#f4f5f7}.overview-row small,.overview-row>span{color:#929aa6;font-size:.68rem}.overview-row>span{text-align:right}
         .panel{padding:1.2rem;min-width:0}.panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;margin-bottom:1.2rem}.panel-heading h2{font-size:1rem;margin:0}.outline-button{background:transparent;border:1px solid #39414b;color:#e3e7ec;border-radius:7px;padding:.55rem .8rem;cursor:pointer;font-size:.75rem}
 
-        .admin-role-picker{position:relative;display:inline-block;min-width:96px}
-        .admin-role-trigger{display:flex;align-items:center;justify-content:space-between;gap:.7rem;min-width:96px;padding:.55rem .65rem;border:1px solid #39414b;border-radius:7px;background:#151a20;color:#e8edf3;font:inherit;font-size:.72rem;cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s}
+        .admin-role-picker{position:relative;display:inline-block;width:120px;min-width:120px;box-sizing:border-box}
+        .admin-role-trigger{display:flex;align-items:center;justify-content:space-between;gap:.7rem;width:100%;min-width:0;box-sizing:border-box;padding:.55rem .65rem;border:1px solid #39414b;border-radius:7px;background:#151a20;color:#e8edf3;font:inherit;font-size:.72rem;cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s}
         .admin-role-trigger:hover,.admin-role-trigger.is-open{border-color:#1685a1;background:#17232a}
         .admin-role-trigger:focus-visible{outline:2px solid #00c8f5;outline-offset:2px}
         .admin-role-trigger:disabled{opacity:.55;cursor:wait}
         .admin-role-chevron{color:#62cce8;font-size:.9rem;line-height:1}
-        .admin-role-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:60;min-width:100%;padding:4px;border:1px solid #394650;border-radius:8px;background:#111820;box-shadow:0 12px 30px #000b}
+        .admin-role-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:60;width:100%;min-width:100%;box-sizing:border-box;padding:4px;border:1px solid #394650;border-radius:8px;background:#111820;box-shadow:0 12px 30px #000b}
         .admin-role-menu button{display:block;width:100%;padding:.55rem .65rem;border:0;border-radius:5px;background:transparent;color:#dce3eb;text-align:left;font:inherit;font-size:.72rem;white-space:nowrap;cursor:pointer}
         .admin-role-menu button:hover,.admin-role-menu button.selected{background:#17313b;color:#8ce8ff}
         .admin-role-menu button:focus-visible{outline:1px solid #00c8f5;outline-offset:-1px}
