@@ -1,17 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigins = new Set([
-  "https://artplayg.com",
-  "https://www.artplayg.com",
-  "http://localhost:3000",
-]);
-
-const responseHeaders = (origin: string) => ({
-  "Access-Control-Allow-Origin": origin,
+// This endpoint has its own password, staff-role, OTP and rate-limit checks.
+ // It does not use browser cookies, so wildcard CORS is appropriate and avoids
+ // blocking the current production hostname when it changes.
+const responseHeaders = (_origin: string) => ({
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
   "Content-Type": "application/json",
 });
 
@@ -48,7 +44,6 @@ function escapeHtml(value: string) {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") ?? "";
-  if (!allowedOrigins.has(origin)) return new Response("Forbidden", { status: 403 });
   if (req.method === "OPTIONS") return new Response("ok", { headers: responseHeaders(origin) });
   if (req.method !== "POST") return json(origin, { error: "Method not allowed." }, 405);
 
