@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { appPath, createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
 
 type StaffProfile = { display_name: string; role: 'staff' | 'system_admin'; active: boolean };
@@ -123,74 +123,219 @@ export default function StaffDashboardPage() {
 
   useEffect(()=>{if(activeTab==='overview'&&profile) void loadOverview();},[activeTab,profile]);
 
-  function exportReportsToExcel() {
+  async function exportReportsToExcel() {
     if (!reports) return;
-    const workbook = XLSX.utils.book_new();
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Artist Playground';
+    workbook.subject = 'Management financial and ticketing report';
+    workbook.title = 'Artist Playground Management Report';
+    workbook.company = 'Artist Playground';
+    workbook.created = new Date();
+    workbook.modified = new Date();
+    workbook.calcProperties.fullCalcOnLoad = true;
+
+    const navy = 'FF101923';
+    const navyDeep = 'FF0B1118';
+    const cyan = 'FF19BFE5';
+    const cyanPale = 'FFE8F8FC';
+    const white = 'FFFFFFFF';
+    const ink = 'FF18212B';
+    const muted = 'FF64748B';
+    const line = 'FFD8E1E8';
+    const soft = 'FFF3F7FA';
+    const green = 'FFE8F5EC';
+    const pesoFormat = '₱#,##0.00;[Red](₱#,##0.00)';
     const generatedAt = new Date(reports.generated_at);
     const period = reports.filters.from || reports.filters.to
       ? `${reports.filters.from || 'Beginning'} to ${reports.filters.to || 'Today'}`
       : 'All recorded activity';
-    const summaryRows = [
-      ['ARTIST PLAYGROUND — MANAGEMENT REPORT'],
-      ['Reporting period', period],
-      ['Generated at', generatedAt.toLocaleString('en-PH')],
-      [],
-      ['FINANCIAL SUMMARY'],
-      ['Metric', 'Value'],
-      ['Paid revenue (PHP)', reports.metrics.paid_revenue],
-      ['Successful refunds (PHP)', reports.metrics.successful_refunds],
-      ['Net revenue (PHP)', reports.metrics.net_revenue],
-      ['Paid transactions', reports.metrics.paid_transactions],
-      ['Pending bookings (current)', reports.metrics.pending_bookings],
-      [],
-      ['TICKETS & ATTENDANCE'],
-      ['Metric', 'Value'],
+    const datePart = reports.filters.from || reports.filters.to
+      ? `_${reports.filters.from || 'start'}_to_${reports.filters.to || 'today'}`
+      : '_all-time';
+
+    const applyTitle = (sheet: ExcelJS.Worksheet, title: string, subtitle: string, lastCol: number) => {
+      sheet.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
+      sheet.mergeCells(1, 1, 1, lastCol);
+      const titleCell = sheet.getCell(1, 1);
+      titleCell.value = 'ARTIST PLAYGROUND';
+      titleCell.font = { name: 'Aptos Display', size: 17, bold: true, color: { argb: white } };
+      titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: navy } };
+      titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+      sheet.getRow(1).height = 34;
+      sheet.mergeCells(2, 1, 2, lastCol);
+      const subtitleCell = sheet.getCell(2, 1);
+      subtitleCell.value = title;
+      subtitleCell.font = { name: 'Aptos', size: 12, bold: true, color: { argb: white } };
+      subtitleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: navy } };
+      subtitleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+      sheet.getRow(2).height = 25;
+      sheet.mergeCells(3, 1, 3, lastCol);
+      const meta = sheet.getCell(3, 1);
+      meta.value = `${subtitle}  |  Period: ${period}  |  Generated: ${generatedAt.toLocaleString('en-PH')}`;
+      meta.font = { name: 'Aptos', size: 9, color: { argb: muted }, italic: true };
+      meta.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAF0F5' } };
+      meta.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+      sheet.getRow(3).height = 23;
+      sheet.getRow(4).height = 9;
+    };
+    const section = (sheet: ExcelJS.Worksheet, rowNumber: number, label: string, lastCol: number) => {
+      sheet.mergeCells(rowNumber, 1, rowNumber, lastCol);
+      const row = sheet.getRow(rowNumber);
+      row.getCell(1).value = label;
+      row.height = 23;
+      row.eachCell({ includeEmpty: true }, cell => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: navy } };
+        cell.font = { name: 'Aptos', size: 10, bold: true, color: { argb: white } };
+        cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+      });
+    };
+    const header = (sheet: ExcelJS.Worksheet, rowNumber: number) => {
+      const row = sheet.getRow(rowNumber);
+      row.height = 25;
+      row.eachCell({ includeEmpty: true }, cell => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: cyan } };
+        cell.font = { name: 'Aptos', size: 9, bold: true, color: { argb: navyDeep } };
+        cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+        cell.border = { bottom: { style: 'medium', color: { argb: navy } } };
+      });
+    };
+    const body = (sheet: ExcelJS.Worksheet, startRow: number, endRow: number, lastCol: number) => {
+      for (let rowNumber = startRow; rowNumber <= endRow; rowNumber++) {
+        const row = sheet.getRow(rowNumber);
+        row.height = 22;
+        for (let col = 1; col <= lastCol; col++) {
+          const cell = row.getCell(col);
+          cell.font = { name: 'Aptos', size: 10, color: { argb: ink } };
+          cell.alignment = { vertical: 'middle', horizontal: col === 1 ? 'left' : 'right' };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: rowNumber % 2 === 0 ? white : soft } };
+          cell.border = { bottom: { style: 'hair', color: { argb: line } } };
+        }
+      }
+    };
+    const setPrint = (sheet: ExcelJS.Worksheet, lastCol: number) => {
+      sheet.pageSetup = {
+        paperSize: 9, orientation: lastCol > 5 ? 'landscape' : 'portrait',
+        fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+        margins: { left: 0.3, right: 0.3, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
+      };
+      sheet.headerFooter.oddFooter = '&LArtist Playground&CConfidential management report&RPage &P of &N';
+    };
+
+    // Summary: executive overview with highlighted financial totals.
+    const summary = workbook.addWorksheet('Summary');
+    summary.columns = [{ width: 34 }, { width: 23 }, { width: 4 }, { width: 30 }];
+    applyTitle(summary, 'MANAGEMENT REPORT — EXECUTIVE SUMMARY', 'Official ticketing and finance snapshot', 4);
+    section(summary, 5, 'FINANCIAL PERFORMANCE', 4);
+    summary.addRow(['Metric', 'Amount / Count', '', '']);
+    header(summary, 6);
+    const financialStart = 7;
+    [
+      ['Paid revenue', Number(reports.metrics.paid_revenue), 'currency'],
+      ['Successful refunds', Number(reports.metrics.successful_refunds), 'currency'],
+      ['Net revenue', Number(reports.metrics.net_revenue), 'currency'],
+      ['Paid transactions', reports.metrics.paid_transactions, 'number'],
+      ['Pending bookings (current)', reports.metrics.pending_bookings, 'number'],
+    ].forEach(([label, value]) => summary.addRow([label, value, '', '']));
+    body(summary, financialStart, financialStart + 4, 4);
+    for (let row = financialStart; row <= financialStart + 2; row++) {
+      summary.getCell(row, 2).numFmt = pesoFormat;
+    }
+    summary.getRow(financialStart + 2).getCell(1).font = { name: 'Aptos', size: 10, bold: true, color: { argb: ink } };
+    summary.getRow(financialStart + 2).getCell(2).font = { name: 'Aptos', size: 11, bold: true, color: { argb: 'FF087443' } };
+    summary.getRow(financialStart + 2).getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: green } };
+    summary.getRow(financialStart + 2).getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: green } };
+
+    section(summary, 14, 'TICKETS & ATTENDANCE', 4);
+    summary.addRow(['Metric', 'Count / Rate', '', '']);
+    header(summary, 15);
+    [
       ['Tickets sold', reports.metrics.tickets_sold],
       ['Recorded admissions', reports.metrics.admissions],
       ['Completed-show tickets', reports.metrics.completed_show_tickets],
       ['Completed-show admissions', reports.metrics.completed_show_admissions],
-      ['Attendance rate (%)', reports.metrics.completed_show_attendance_rate ?? 'N/A'],
+      ['Attendance rate', reports.metrics.completed_show_attendance_rate === null ? 'N/A' : reports.metrics.completed_show_attendance_rate / 100],
+    ].forEach(([label, value]) => summary.addRow([label, value, '', '']));
+    body(summary, 16, 20, 4);
+    summary.getCell('B20').numFmt = '0.0%';
+    summary.mergeCells('A22:D22');
+    summary.getCell('A22').value = 'Prepared for internal management use. Revenue reflects successful payment records less successful refunds.';
+    summary.getCell('A22').font = { name: 'Aptos', size: 9, italic: true, color: { argb: muted } };
+    summary.getCell('A22').alignment = { wrapText: true, vertical: 'middle' };
+    summary.getRow(22).height = 30;
+    summary.views = [{ state: 'frozen', ySplit: 6, showGridLines: false }];
+    setPrint(summary, 4);
+
+    // Payment method breakdown.
+    const payments = workbook.addWorksheet('Payment Methods');
+    payments.columns = [{ header: 'PAYMENT METHOD', key: 'method', width: 28 }, { header: 'PAID TRANSACTIONS', key: 'transactions', width: 22 }, { header: 'PAID AMOUNT (PHP)', key: 'amount', width: 24 }];
+    applyTitle(payments, 'PAYMENT METHOD BREAKDOWN', 'Verified successful payments by collection method', 3);
+    payments.addRow(['Payment method', 'Paid transactions', 'Paid amount (PHP)']);
+    header(payments, 5);
+    const paymentRows = reports.payment_methods.length ? reports.payment_methods : [{ method: 'No paid transactions', transactions: 0, amount: 0 }];
+    paymentRows.forEach(item => payments.addRow([item.method === 'paymongo' ? 'PayMongo' : item.method.toUpperCase(), item.transactions, Number(item.amount)]));
+    body(payments, 6, 5 + paymentRows.length, 3);
+    for (let row = 6; row <= 5 + paymentRows.length; row++) payments.getCell(row, 3).numFmt = pesoFormat;
+    payments.autoFilter = { from: 'A5', to: `C${5 + paymentRows.length}` };
+    payments.views = [{ state: 'frozen', ySplit: 5, showGridLines: false }];
+    setPrint(payments, 3);
+
+    // Production rollup.
+    const productions = workbook.addWorksheet('Productions');
+    productions.columns = [{ header: 'PRODUCTION', key: 'production', width: 36 }, { header: 'TICKETS SOLD', key: 'sold', width: 18 }, { header: 'ADMISSIONS', key: 'admissions', width: 18 }, { header: 'TICKET VALUE (PHP)', key: 'value', width: 24 }];
+    applyTitle(productions, 'PRODUCTION PERFORMANCE', 'Ticket sales and admissions grouped by production', 4);
+    productions.addRow(['Production', 'Tickets sold', 'Admissions', 'Ticket value (PHP)']);
+    header(productions, 5);
+    const productionRows = reports.productions.length ? reports.productions : [{ title: 'No ticket activity', tickets_sold: 0, admissions: 0, ticket_value: 0 }];
+    productionRows.forEach(item => productions.addRow([item.title, item.tickets_sold, item.admissions, Number(item.ticket_value)]));
+    body(productions, 6, 5 + productionRows.length, 4);
+    for (let row = 6; row <= 5 + productionRows.length; row++) productions.getCell(row, 4).numFmt = pesoFormat;
+    productions.autoFilter = { from: 'A5', to: `D${5 + productionRows.length}` };
+    productions.views = [{ state: 'frozen', ySplit: 5, showGridLines: false }];
+    setPrint(productions, 4);
+
+    // Detailed performance schedule.
+    const performances = workbook.addWorksheet('Performances');
+    performances.columns = [
+      { header: 'PRODUCTION', key: 'production', width: 32 },
+      { header: 'PERFORMANCE DATE & TIME', key: 'date', width: 27 },
+      { header: 'VENUE', key: 'venue', width: 28 },
+      { header: 'STATUS', key: 'status', width: 18 },
+      { header: 'TICKETS SOLD', key: 'sold', width: 16 },
+      { header: 'ADMISSIONS', key: 'admissions', width: 16 },
+      { header: 'TICKET VALUE (PHP)', key: 'value', width: 24 },
     ];
-    const summary = XLSX.utils.aoa_to_sheet(summaryRows);
-    summary['!cols'] = [{ wch: 34 }, { wch: 24 }];
-    XLSX.utils.book_append_sheet(workbook, summary, 'Summary');
+    applyTitle(performances, 'INDIVIDUAL PERFORMANCE DETAIL', 'Sales volume, attendance and ticket face value by scheduled performance', 7);
+    performances.addRow(['Production', 'Performance date & time', 'Venue', 'Status', 'Tickets sold', 'Admissions', 'Ticket value (PHP)']);
+    header(performances, 5);
+    const performanceRows = reports.performances.length ? reports.performances : [{ title: 'No performance activity', starts_at: '', venue_name: '', status: '', tickets_sold: 0, admissions: 0, ticket_value: 0 }];
+    performanceRows.forEach(item => performances.addRow([
+      item.title,
+      item.starts_at ? new Date(item.starts_at) : '',
+      item.venue_name,
+      item.status.replaceAll('_', ' '),
+      item.tickets_sold,
+      item.admissions,
+      Number(item.ticket_value),
+    ]));
+    body(performances, 6, 5 + performanceRows.length, 7);
+    for (let row = 6; row <= 5 + performanceRows.length; row++) {
+      performances.getCell(row, 2).numFmt = 'dd mmm yyyy, hh:mm AM/PM';
+      performances.getCell(row, 7).numFmt = pesoFormat;
+    }
+    performances.autoFilter = { from: 'A5', to: `G${5 + performanceRows.length}` };
+    performances.views = [{ state: 'frozen', ySplit: 5, showGridLines: false };
+    setPrint(performances, 7);
 
-    const paymentRows = reports.payment_methods.map(item => ({
-      'Payment method': item.method === 'paymongo' ? 'PayMongo' : item.method.toUpperCase(),
-      'Paid transactions': item.transactions,
-      'Paid amount (PHP)': Number(item.amount),
-    }));
-    const paymentSheet = XLSX.utils.json_to_sheet(paymentRows.length ? paymentRows : [{ 'Payment method': 'No paid transactions', 'Paid transactions': 0, 'Paid amount (PHP)': 0 }]);
-    paymentSheet['!cols'] = [{ wch: 24 }, { wch: 20 }, { wch: 22 }];
-    XLSX.utils.book_append_sheet(workbook, paymentSheet, 'Payment Methods');
-
-    const productionRows = reports.productions.map(item => ({
-      Production: item.title,
-      'Tickets sold': item.tickets_sold,
-      Admissions: item.admissions,
-      'Ticket value (PHP)': Number(item.ticket_value),
-    }));
-    const productionSheet = XLSX.utils.json_to_sheet(productionRows.length ? productionRows : [{ Production: 'No ticket activity', 'Tickets sold': 0, Admissions: 0, 'Ticket value (PHP)': 0 }]);
-    productionSheet['!cols'] = [{ wch: 34 }, { wch: 16 }, { wch: 16 }, { wch: 22 }];
-    XLSX.utils.book_append_sheet(workbook, productionSheet, 'Productions');
-
-    const performanceRows = reports.performances.map(item => ({
-      Production: item.title,
-      Performance: new Date(item.starts_at).toLocaleString('en-PH'),
-      Venue: item.venue_name,
-      Status: item.status.replaceAll('_', ' '),
-      'Tickets sold': item.tickets_sold,
-      Admissions: item.admissions,
-      'Ticket value (PHP)': Number(item.ticket_value),
-    }));
-    const performanceSheet = XLSX.utils.json_to_sheet(performanceRows.length ? performanceRows : [{ Production: 'No performance activity', Performance: '', Venue: '', Status: '', 'Tickets sold': 0, Admissions: 0, 'Ticket value (PHP)': 0 }]);
-    performanceSheet['!cols'] = [{ wch: 30 }, { wch: 26 }, { wch: 26 }, { wch: 18 }, { wch: 15 }, { wch: 15 }, { wch: 22 }];
-    XLSX.utils.book_append_sheet(workbook, performanceSheet, 'Performances');
-
-    const datePart = reports.filters.from || reports.filters.to
-      ? `_${reports.filters.from || 'start'}_to_${reports.filters.to || 'today'}`
-      : '_all-time';
-    XLSX.writeFile(workbook, `artist-playground-report${datePart}.xlsx`);
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `artist-playground-management-report${datePart}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function loadReports(from = reportsFrom, to = reportsTo) {
