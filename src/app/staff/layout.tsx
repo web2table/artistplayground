@@ -108,7 +108,6 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
         </div>
       </aside>
       <div className="ap-staff-page">{authReady && profile ? <StaffSessionContext.Provider value={profile}>{children}</StaffSessionContext.Provider> : authError ? <main className="ap-staff-auth-state" role="alert"><h1>Unable to verify session</h1><p>{authError}</p><button type="button" onClick={() => window.location.reload()}>Try again</button></main> : <main className="ap-staff-auth-state" aria-live="polite"><span className="ap-staff-auth-spinner" aria-hidden="true" />Verifying management access…</main>}</div>
-      <style jsx>{`.ap-staff-auth-state{min-height:60vh;display:grid;align-content:center;justify-items:center;gap:.75rem;padding:2rem;text-align:center;color:#dce2e9}.ap-staff-auth-state p{max-width:34rem;color:#9aa4af}.ap-staff-auth-state button{padding:.7rem 1rem;border:1px solid #39414b;border-radius:7px;background:#151a20;color:#fff;cursor:pointer}`}</style>
     </div>
   );
 }
