@@ -51,6 +51,7 @@ export default function StaffEventsPage(){
  const [rows,setRows]=useState<EventRow[]>([]),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const blank=()=>({id:'',event_type:'Workshop',title:'',description:'',starts_at:'',ends_at:'',venue_name:'',venue_address:'',image_url:'',info_url:'',status:'draft' as 'draft'|'published'|'cancelled'});
  const [form,setForm]=useState(blank());
+ const [eventModalOpen,setEventModalOpen]=useState(false);
  const [posterUploading,setPosterUploading]=useState(false);
  const invoke=async(body:Record<string,unknown>)=>{const supabase=createStaffSupabaseBrowserClient();const {data,error}=await supabase.functions.invoke('manage-events',{body});if(error||!data?.ok)throw new Error(data?.error||error?.message||'The request could not be completed.');return data;};
  const load=useCallback(async()=>{setLoading(true);setError('');try{const data=await invoke({action:'list'});setRows(data.events||[]);}catch(e){setError(e instanceof Error?e.message:'Unable to load events.');}finally{setLoading(false);}},[]);
