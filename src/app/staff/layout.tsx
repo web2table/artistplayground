@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { appPath, createStaffSupabaseBrowserClient } from '@/lib/supabase/browser';
 import './staff-workspace.css';
+import { StaffSessionContext, type StaffSessionProfile } from './staff-session-context';
 
 export default function StaffLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const pathname = usePathname();
-  const [displayName, setDisplayName] = useState('Management member');
+  const [profile, setProfile] = useState<StaffSessionProfile | null>(null);
+  const displayName = profile?.display_name || 'Management member';
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeHash, setActiveHash] = useState('');
   const [authReady, setAuthReady] = useState(false);
@@ -40,7 +42,7 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
           return;
         }
         if (active) {
-          setDisplayName(data.display_name || 'Management member');
+          setProfile(data as StaffSessionProfile);
           setAuthReady(true);
         }
       } catch (error) {
@@ -105,7 +107,7 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
           <button type="button" onClick={signOut}>Sign out</button>
         </div>
       </aside>
-      <div className="ap-staff-page">{authReady ? children : authError ? <main className="ap-staff-auth-state" role="alert"><h1>Unable to verify session</h1><p>{authError}</p><button type="button" onClick={() => window.location.reload()}>Try again</button></main> : <main className="ap-staff-auth-state" aria-live="polite">Verifying management access…</main>}</div>
+      <div className="ap-staff-page">{authReady && profile ? <StaffSessionContext.Provider value={profile}>{children}</StaffSessionContext.Provider> : authError ? <main className="ap-staff-auth-state" role="alert"><h1>Unable to verify session</h1><p>{authError}</p><button type="button" onClick={() => window.location.reload()}>Try again</button></main> : <main className="ap-staff-auth-state" aria-live="polite"><span className="ap-staff-auth-spinner" aria-hidden="true" />Verifying management access…</main>}</div>
       <style jsx>{`.ap-staff-auth-state{min-height:60vh;display:grid;align-content:center;justify-items:center;gap:.75rem;padding:2rem;text-align:center;color:#dce2e9}.ap-staff-auth-state p{max-width:34rem;color:#9aa4af}.ap-staff-auth-state button{padding:.7rem 1rem;border:1px solid #39414b;border-radius:7px;background:#151a20;color:#fff;cursor:pointer}`}</style>
     </div>
   );
