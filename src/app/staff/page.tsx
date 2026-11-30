@@ -127,8 +127,8 @@ export default function StaffDashboardPage() {
     if (!reports) return;
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'Artist Playground';
-    workbook.subject = 'Management financial and ticketing report';
-    workbook.title = 'Artist Playground Management Report';
+    workbook.subject = 'Lifetime production ticket sales report';
+    workbook.title = 'Artist Playground Production Sales Report';
     workbook.company = 'Artist Playground';
     workbook.created = new Date();
     workbook.modified = new Date();
@@ -223,19 +223,18 @@ export default function StaffDashboardPage() {
     // Summary: executive overview with highlighted financial totals.
     const summary = workbook.addWorksheet('Summary');
     summary.columns = [{ width: 34 }, { width: 23 }, { width: 4 }, { width: 30 }];
-    applyTitle(summary, 'MANAGEMENT REPORT — EXECUTIVE SUMMARY', 'Official ticketing and finance snapshot', 4);
-    section(summary, 5, 'FINANCIAL PERFORMANCE', 4);
+    applyTitle(summary, 'PRODUCTION SALES — EXECUTIVE SUMMARY', 'Lifetime ticket sales and attendance snapshot', 4);
+    section(summary, 5, 'PRODUCTION FINANCIAL PERFORMANCE', 4);
     summary.addRow(['Metric', 'Amount / Count', '', '']);
     header(summary, 6);
     const financialStart = 7;
     [
-      ['Paid revenue', Number(reports.metrics.paid_revenue), 'currency'],
+      ['Gross ticket sales', Number(reports.metrics.gross_ticket_sales), 'currency'],
       ['Successful refunds', Number(reports.metrics.successful_refunds), 'currency'],
-      ['Net revenue', Number(reports.metrics.net_revenue), 'currency'],
-      ['Paid transactions', reports.metrics.paid_transactions, 'number'],
-      ['Pending bookings (current)', reports.metrics.pending_bookings, 'number'],
+      ['Net ticket sales', Number(reports.metrics.net_ticket_sales), 'currency'],
+      ['Tickets sold (including refunded)', reports.metrics.tickets_sold, 'number'],
     ].forEach(([label, value]) => summary.addRow([label, value, '', '']));
-    body(summary, financialStart, financialStart + 4, 4);
+    body(summary, financialStart, financialStart + 3, 4);
     for (let row = financialStart; row <= financialStart + 2; row++) {
       summary.getCell(row, 2).numFmt = pesoFormat;
     }
@@ -257,7 +256,7 @@ export default function StaffDashboardPage() {
     body(summary, 16, 20, 4);
     summary.getCell('B20').numFmt = '0.0%';
     summary.mergeCells('A22:D22');
-    summary.getCell('A22').value = 'Prepared for internal management use. Revenue reflects successful payment records less successful refunds.';
+    summary.getCell('A22').value = 'Prepared for internal management use. Net ticket sales reflect ticket face value less successful refunds.';
     summary.getCell('A22').font = { name: 'Aptos', size: 9, italic: true, color: { argb: muted } };
     summary.getCell('A22').alignment = { wrapText: true, vertical: 'middle' };
     summary.getRow(22).height = 30;
