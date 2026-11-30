@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
     row.transactions += 1; row.amount += Number(p.amount); paymentMix.set(p.method, row);
   }
 
-  for (const ticket of tickets) {
+  for (const ticket of soldTickets) {
     const category: any = categoryById.get(ticket.ticket_category_id);
     const performance: any = performanceById.get(ticket.performance_id);
     if (!category || !performance) continue;
@@ -126,9 +126,10 @@ Deno.serve(async (req: Request) => {
     const title = production?.title ?? "Unknown production";
     const faceValue = Number(category.price);
     const admitted = ticket.status === "redeemed";
+    const validTicket = ticket.status === "issued" || ticket.status === "redeemed";
     ticketsSold += 1;
     if (admitted) admissions += 1;
-    if (performance.status === "completed") {
+    if (validTicket && performance.status === "completed") {
       completedShowTickets += 1;
       if (admitted) completedShowAdmissions += 1;
     }
@@ -159,6 +160,8 @@ Deno.serve(async (req: Request) => {
     available_productions: (productionsResult.data ?? []).map(p => ({ id: p.id, title: p.title, status: p.status })).sort((a, b) => a.title.localeCompare(b.title)),
     metrics: {
       paid_revenue: money(paymentTotal),
+      gross_ticket_sales: money(grossTicketSales),
+      net_ticket_sales: money(grossTicketSales - refundTotal),
       successful_refunds: money(refundTotal),
       net_revenue: money(paymentTotal - refundTotal),
       paid_transactions: payments.length,
