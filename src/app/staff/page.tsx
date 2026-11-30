@@ -323,7 +323,7 @@ export default function StaffDashboardPage() {
       performances.getCell(row, 7).numFmt = pesoFormat;
     }
     performances.autoFilter = { from: 'A5', to: `G${5 + performanceRows.length}` };
-    performances.views = [{ state: 'frozen', ySplit: 5, showGridLines: false };
+    performances.views = [{ state: 'frozen', ySplit: 5, showGridLines: false }];
     setPrint(performances, 7);
 
     const buffer = await workbook.xlsx.writeBuffer();
