@@ -387,3 +387,8 @@ html body :is(input, textarea, select):focus-visible {
 .ap-page > :first-child {
   padding-top: clamp(2.5rem, 4vw, 3rem);
 }
+
+/* Developer credit in site footer */
+.site-footer .footer-credit{display:inline-flex;align-items:center;gap:.55rem;color:var(--ap-muted);font-size:var(--ap-size-support);white-space:nowrap}
+.site-footer .footer-credit img{display:block;width:auto;height:27px;max-width:88px;object-fit:contain}
+@media(max-width:700px){.site-footer .footer-credit{white-space:normal}.site-footer .footer-credit img{height:24px}}
