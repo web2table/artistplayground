@@ -166,7 +166,7 @@ export default function StaffLoginPage() {
                 </button>
               )}
             </div>
-            <button type="submit" disabled={busy}>{busy ? 'Checking credentials…' : 'Continue'}</button>
+            <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
           </form>
         ) : (
           <form onSubmit={handleVerifyOtp} className="staff-auth-form">
@@ -185,7 +185,7 @@ export default function StaffLoginPage() {
               onChange={event => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
               required
             />
-            <button type="submit" disabled={busy || otpCode.length !== 6}>{busy ? 'Verifying…' : 'Verify and sign in'}</button>
+            <button type="submit" disabled={busy || otpCode.length !== 6}>{busy ? 'Verifying…' : 'Verify'}</button>
             <div className="staff-auth-secondary-actions">
               <button type="button" onClick={resendEmailOtp} disabled={busy}>Send a new code</button>
               <button type="button" onClick={useDifferentAccount} disabled={busy}>Use a different account</button>
