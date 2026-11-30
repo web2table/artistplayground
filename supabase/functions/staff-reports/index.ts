@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
   const [paymentsResult, refundsResult, ticketsResult, categoriesResult, performancesResult, productionsResult, pendingResult] = await Promise.all([
     db.from("payments").select("id,booking_id,method,amount,currency,created_at").eq("status", "paid").order("created_at", { ascending: false }).limit(5000),
     db.from("refunds").select("booking_id,amount,created_at").eq("status", "succeeded").order("created_at", { ascending: false }).limit(5000),
-    db.from("tickets").select("id,booking_id,performance_id,ticket_category_id,status,issued_at,redeemed_at").in("status", ["issued", "redeemed"]).order("issued_at", { ascending: false }).limit(10000),
+    db.from("tickets").select("id,booking_id,performance_id,ticket_category_id,status,issued_at,redeemed_at").order("issued_at", { ascending: false }).limit(10000),
     db.from("ticket_categories").select("id,name,price,performance_id").limit(5000),
     db.from("performances").select("id,production_id,starts_at,venue_name,status").limit(5000),
     db.from("productions").select("id,title,status").limit(2000),
@@ -64,18 +64,17 @@ Deno.serve(async (req: Request) => {
   const categoryById = new Map((categoriesResult.data ?? []).map(c => [c.id, c]));
   const performanceById = new Map((performancesResult.data ?? []).map(p => [p.id, p]));
   const productionById = new Map((productionsResult.data ?? []).map(p => [p.id, p]));
-  const tickets = allTickets.filter(ticket => {
+  const productionTickets = allTickets.filter(ticket => {
     if (!productionId) return true;
     const performance: any = performanceById.get(ticket.performance_id);
     return performance?.production_id === productionId;
   });
-  const bookingIds = new Set(tickets.map(ticket => ticket.booking_id));
+  const bookingIds = new Set(productionTickets.map(ticket => ticket.booking_id));
+  const tickets = productionTickets.filter(ticket => ["issued", "redeemed"].includes(ticket.status));
   const payments = (paymentsResult.data ?? []).filter(payment => bookingIds.has(payment.booking_id));
   const refunds = (refundsResult.data ?? []).filter(refund => bookingIds.has(refund.booking_id));
   const paymentTotal = payments.reduce((sum, p) => sum + Number(p.amount), 0);
   const refundTotal = refunds.reduce((sum, r) => sum + Number(r.amount), 0);
-  const paymentByBooking = new Map<string, number>();
-  for (const p of payments) paymentByBooking.set(p.booking_id, (paymentByBooking.get(p.booking_id) ?? 0) + Number(p.amount));
 
   const byProduction = new Map<string, { production_id: string; title: string; tickets_sold: number; ticket_value: number; admissions: number; performances: Map<string, any> }>();
   const byPerformance = new Map<string, { id: string; title: string; starts_at: string; venue_name: string; status: string; tickets_sold: number; ticket_value: number; admissions: number }>();
