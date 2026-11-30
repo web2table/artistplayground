@@ -76,6 +76,7 @@ export default function StaffLayout({ children }: Readonly<{ children: React.Rea
     { label: 'Events', href: appPath('/staff/events/'), icon: '▤', active: pathname.includes('/staff/events') },
     { label: 'Refunds', href: appPath('/staff/#refunds'), icon: '↺', active: isOverview && activeHash === '#refunds' },
     { label: 'Ticket scanner', href: appPath('/staff/#scanner'), icon: '▦', active: isOverview && activeHash === '#scanner' },
+    { label: 'Audience monitor', href: appPath('/staff/#audience'), icon: '◉', active: isOverview && activeHash === '#audience' },
     { label: 'Box office', href: appPath('/staff/#box-office'), icon: '＋', active: isOverview && activeHash === '#box-office' },
     { label: 'Reports', href: appPath('/staff/#reports'), icon: '▥', active: isOverview && activeHash === '#reports' },
   ];
