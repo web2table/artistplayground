@@ -9,6 +9,8 @@ export default function StaffLoginPage() {
   const router = useRouter();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [passwordValue, setPasswordValue] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     const error = new URLSearchParams(window.location.search).get('error');
@@ -70,7 +72,32 @@ export default function StaffLoginPage() {
           <label htmlFor="email">Email address</label>
           <input id="email" name="email" type="email" autoComplete="username" required />
           <label htmlFor="password">Password</label>
-          <input id="password" name="password" type="password" autoComplete="current-password" required />
+          <div className="staff-auth-password">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={passwordValue}
+              onChange={event => setPasswordValue(event.target.value)}
+              required
+            />
+            {passwordValue.length > 0 && (
+              <button
+                className="staff-auth-password-toggle"
+                type="button"
+                onClick={() => setShowPassword(value => !value)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.8 10.8 0 0112 5c5.2 0 8.8 4.6 9.5 6-.3.7-1.3 2.1-3 3.4M6.2 6.2C3.9 7.6 2.7 9.7 2.5 11c.4.8 4 8 9.5 8 1.1 0 2.1-.2 3-.6" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" /><circle cx="12" cy="12" r="2.5" /></svg>
+                )}
+              </button>
+            )}
+          </div>
           <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
       </div>
@@ -87,8 +114,14 @@ export default function StaffLoginPage() {
         .staff-auth-error{padding:.75rem;border:1px solid #8b3333;border-radius:.5rem;color:#ffb5b5;font-size:.9rem}
         .staff-auth-form{display:grid;gap:.55rem}
         .staff-auth-form label{margin-top:.65rem;font-size:.9rem}
-        .staff-auth-form input{width:100%;padding:.8rem;border:1px solid #444;border-radius:.45rem;background:#080808;color:#fff;font:inherit}
+        .staff-auth-form input{box-sizing:border-box;width:100%;padding:.8rem;border:1px solid #444;border-radius:.45rem;background:#080808;color:#fff;font:inherit}
         .staff-auth-form input:focus{outline:2px solid #00a8d6;outline-offset:2px}
+        .staff-auth-password{position:relative;width:100%}
+        .staff-auth-password input{padding-right:3rem}
+        .staff-auth-password-toggle{position:absolute;top:50%;right:.55rem;display:grid;place-items:center;width:2rem;height:2rem;padding:0;transform:translateY(-50%);border:0;border-radius:.35rem;background:transparent;color:#999;cursor:pointer}
+        .staff-auth-password-toggle:hover{color:#f5e900}
+        .staff-auth-password-toggle:focus-visible{outline:2px solid #00a8d6;outline-offset:1px}
+        .staff-auth-password-toggle svg{width:1.2rem;height:1.2rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
         .staff-auth-form button{width:100%;margin-top:1rem;padding:.85rem;border:0;border-radius:.45rem;background:#f5e900;color:#000;font:inherit;font-weight:800;cursor:pointer}
       `}</style>
     </section>
