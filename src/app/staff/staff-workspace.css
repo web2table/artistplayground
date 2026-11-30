@@ -406,3 +406,33 @@
   .reports-filters .reports-export-inline{margin-left:0;width:100%}
   .reports-filters .reports-export-inline .reports-export-button{width:100%}
 }
+
+/* Edit-show save action: compact teal button consistent with management actions */
+.prod-form .prod-submit{
+  grid-column:auto!important;
+  justify-self:start;
+  width:auto!important;
+  min-width:132px;
+  min-height:40px;
+  padding:.55rem .9rem!important;
+  border:1px solid #286174!important;
+  border-radius:8px!important;
+  background:#102630!important;
+  color:#9beaff!important;
+  font-size:.78rem;
+  font-weight:700!important;
+  cursor:pointer;
+}
+.prod-form .prod-submit:hover:not(:disabled){
+  background:#153846!important;
+  border-color:#16bde8!important;
+  color:#c5f5ff!important;
+}
+.prod-form .prod-submit:focus-visible{
+  outline:2px solid #16bde8;
+  outline-offset:3px;
+}
+.prod-form .prod-submit:disabled{
+  opacity:.55;
+  cursor:wait;
+}
