@@ -353,3 +353,10 @@
 .prod-create-modal .prod-create-submit:hover:not(:disabled){background:#153846;border-color:#16bde8;color:#c5f5ff}
 .prod-create-modal .prod-create-submit:disabled{opacity:.55;cursor:wait}
 @media(max-width:640px){.prod-create-toolbar{align-items:flex-start;flex-direction:column}.prod-create-open-button{width:100%}.prod-create-modal{max-height:94vh}.prod-create-modal .prod-form{grid-template-columns:minmax(0,1fr)}.prod-create-modal .prod-field.full,.prod-create-modal .prod-form-note{grid-column:1}}
+
+/* Keep the create-show panel full width and align its action to the far edge */
+.prod-panel.prod-create-toolbar{display:block;width:100%;box-sizing:border-box}
+.prod-panel.prod-create-toolbar>.prod-panel-heading{display:flex;width:100%;box-sizing:border-box;align-items:center;justify-content:space-between;margin:0;gap:1.25rem}
+.prod-panel.prod-create-toolbar>.prod-panel-heading>div{min-width:0}
+.prod-panel.prod-create-toolbar .prod-add-category{flex:0 0 auto;white-space:nowrap}
+@media(max-width:640px){.prod-panel.prod-create-toolbar>.prod-panel-heading{align-items:flex-start;flex-direction:column}.prod-panel.prod-create-toolbar .prod-add-category{align-self:flex-start}}
