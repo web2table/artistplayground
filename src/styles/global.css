@@ -329,7 +329,7 @@ img { max-width: 100%; display: block; }
 
 /* Staff-managed public events */
 .ap-events-dynamic .hero h1{max-width:44rem;margin:.8rem 0 1rem;font-size:var(--ap-size-section);line-height:1.12;letter-spacing:-.035em}
-.ap-events-content{width:min(100% - 3rem,1500px);margin:3rem auto 5rem}
+.ap-events-content{width:auto;max-width:none;margin:3rem 5vw 5rem}
 .ap-events-filters{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:3rem}
 .ap-events-filters button{border:1px solid #343434;border-radius:999px;background:#101010;color:#d8d8d8;padding:.7rem 1.15rem;font:inherit;font-size:.82rem;cursor:pointer}
 .ap-events-filters button.active{border-color:var(--ap-yellow);background:var(--ap-yellow);color:#050505;font-weight:800}
