@@ -11,11 +11,6 @@ const cors = {
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-function inRange(value: string | null | undefined, from: string, to: string) {
-  if (!value) return false;
-  const date = value.slice(0, 10);
-  return (!from || date >= from) && (!to || date <= to);
-}
 function money(value: number) { return Math.round(value * 100) / 100; }
 
 Deno.serve(async (req: Request) => {
@@ -41,11 +36,13 @@ Deno.serve(async (req: Request) => {
   if (!profile?.active || !["staff", "system_admin"].includes(profile.role))
     return json({ error: "An active staff account is required." }, 403);
 
-  let body: { from?: string; to?: string };
+  let body: { production_id?: string | null };
   try { body = await req.json(); } catch { return json({ error: "Invalid request body." }, 400); }
-  const from = typeof body.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.from) ? body.from : "";
-  const to = typeof body.to === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.to) ? body.to : "";
-  if (from && to && from > to) return json({ error: "Start date must be before end date." }, 400);
+  const productionId = typeof body.production_id === "string" && body.production_id.trim()
+    ? body.production_id.trim()
+    : "";
+  if (productionId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productionId))
+    return json({ error: "Invalid production selection." }, 400);
 
   const [paymentsResult, refundsResult, ticketsResult, categoriesResult, performancesResult, productionsResult, pendingResult] = await Promise.all([
     db.from("payments").select("id,booking_id,method,amount,currency,created_at").eq("status", "paid").order("created_at", { ascending: false }).limit(5000),
@@ -63,17 +60,23 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Unable to load reporting data. Please refresh and try again." }, 500);
   }
 
-  const payments = (paymentsResult.data ?? []).filter(p => inRange(p.created_at, from, to));
-  const refunds = (refundsResult.data ?? []).filter(r => inRange(r.created_at, from, to));
-  const tickets = (ticketsResult.data ?? []).filter(t => inRange(t.issued_at, from, to));
+  const allTickets = ticketsResult.data ?? [];
+  const categoryById = new Map((categoriesResult.data ?? []).map(c => [c.id, c]));
+  const performanceById = new Map((performancesResult.data ?? []).map(p => [p.id, p]));
+  const productionById = new Map((productionsResult.data ?? []).map(p => [p.id, p]));
+  const tickets = allTickets.filter(ticket => {
+    if (!productionId) return true;
+    const performance: any = performanceById.get(ticket.performance_id);
+    return performance?.production_id === productionId;
+  });
+  const bookingIds = new Set(tickets.map(ticket => ticket.booking_id));
+  const payments = (paymentsResult.data ?? []).filter(payment => bookingIds.has(payment.booking_id));
+  const refunds = (refundsResult.data ?? []).filter(refund => bookingIds.has(refund.booking_id));
   const paymentTotal = payments.reduce((sum, p) => sum + Number(p.amount), 0);
   const refundTotal = refunds.reduce((sum, r) => sum + Number(r.amount), 0);
   const paymentByBooking = new Map<string, number>();
   for (const p of payments) paymentByBooking.set(p.booking_id, (paymentByBooking.get(p.booking_id) ?? 0) + Number(p.amount));
 
-  const categoryById = new Map((categoriesResult.data ?? []).map(c => [c.id, c]));
-  const performanceById = new Map((performancesResult.data ?? []).map(p => [p.id, p]));
-  const productionById = new Map((productionsResult.data ?? []).map(p => [p.id, p]));
   const byProduction = new Map<string, { production_id: string; title: string; tickets_sold: number; ticket_value: number; admissions: number; performances: Map<string, any> }>();
   const byPerformance = new Map<string, { id: string; title: string; starts_at: string; venue_name: string; status: string; tickets_sold: number; ticket_value: number; admissions: number }>();
   let ticketsSold = 0;
@@ -124,7 +127,8 @@ Deno.serve(async (req: Request) => {
   const result = {
     ok: true,
     generated_at: new Date().toISOString(),
-    filters: { from, to },
+    filters: { production_id: productionId },
+    available_productions: (productionsResult.data ?? []).map(p => ({ id: p.id, title: p.title, status: p.status })).sort((a, b) => a.title.localeCompare(b.title)),
     metrics: {
       paid_revenue: money(paymentTotal),
       successful_refunds: money(refundTotal),
@@ -150,7 +154,7 @@ Deno.serve(async (req: Request) => {
     actor_user_id: authData.user.id,
     action: "staff_reports_viewed",
     entity_type: "report",
-    details: { from: from || null, to: to || null, tickets_sold: ticketsSold, paid_revenue: money(paymentTotal) },
+    details: { production_id: productionId || null, tickets_sold: ticketsSold, paid_revenue: money(paymentTotal) },
   });
   return json(result);
 });
