@@ -392,3 +392,12 @@ html body :is(input, textarea, select):focus-visible {
 .site-footer .footer-credit{display:inline-flex;align-items:center;gap:.55rem;color:var(--ap-muted);font-size:var(--ap-size-support);white-space:nowrap}
 .site-footer .footer-credit img{display:block;width:auto;height:27px;max-width:88px;object-fit:contain}
 @media(max-width:700px){.site-footer .footer-credit{white-space:normal}.site-footer .footer-credit img{height:24px}}
+
+/* Normalize every item in the footer's bottom row */
+.site-footer .footer-bottom>small,
+.site-footer .footer-bottom>.footer-credit,
+.site-footer .footer-bottom>.staff-portal-link{font-size:var(--ap-size-support);line-height:1.4;font-weight:400}
+.site-footer .footer-bottom>small{display:inline-block}
+.site-footer .footer-bottom>.footer-credit{gap:.55rem}
+.site-footer .footer-bottom>.footer-credit img{height:24px}
+.site-footer .footer-bottom>.staff-portal-link{text-decoration:none}
