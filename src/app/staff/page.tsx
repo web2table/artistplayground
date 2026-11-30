@@ -731,12 +731,11 @@ export default function StaffDashboardPage() {
                   <span className="reports-production-chevron" aria-hidden="true">⌄</span>
                 </button>
                 {reportsProductionMenuOpen && <div className="reports-production-options" id="reports-production-options" role="listbox" aria-labelledby="reports-production-label">
-                  <button type="button" role="option" aria-selected={!reportsProductionId} className={!reportsProductionId?'selected':''} onClick={()=>{setReportsProductionId('');setReportsProductionMenuOpen(false);}}>All productions</button>
-                  {(reports?.available_productions ?? []).map(production => <button type="button" role="option" aria-selected={reportsProductionId===production.id} className={reportsProductionId===production.id?'selected':''} key={production.id} onClick={()=>{setReportsProductionId(production.id);setReportsProductionMenuOpen(false);}}>{production.title}</button>)}
+                  <button type="button" role="option" aria-selected={!reportsProductionId} className={!reportsProductionId?'selected':''} onClick={()=>{setReportsProductionId('');setReportsProductionMenuOpen(false);void loadReports('');}}>All productions</button>
+                  {(reports?.available_productions ?? []).map(production => <button type="button" role="option" aria-selected={reportsProductionId===production.id} className={reportsProductionId===production.id?'selected':''} key={production.id} onClick={()=>{setReportsProductionId(production.id);setReportsProductionMenuOpen(false);void loadReports(production.id);}}>{production.title}</button>)}
                 </div>}
               </div>
             </div>
-            <button type="button" className="primary-button" onClick={()=>void loadReports(reportsProductionId)} disabled={reportsLoading}>Apply production</button>
             <div className="reports-heading-actions reports-export-inline">
               <button type="button" className="primary-button reports-export-button" onClick={exportReportsToExcel} disabled={!reports || reportsLoading}>↓ Export Excel</button>
             </div>
