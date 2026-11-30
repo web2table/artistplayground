@@ -220,7 +220,7 @@ export default function StaffProductionsPage() {
         <header className="prod-header"><div><h1 className="staff-page-title">Productions</h1><p>Create shows, schedule performances, and configure ticket inventory.</p></div><button className="prod-refresh" type="button" onClick={() => void loadProductions()} disabled={loading}>Refresh</button></header>
         {error && <div className="prod-alert error" role="alert">{error}</div>}
         {message && <div className="prod-alert success" role="status">{message}</div>}
-        <div className="prod-create-toolbar"><div><h2>Shows</h2><p>Create a show, schedule its first performance, and configure ticket categories.</p></div><button type="button" className="prod-create-open-button" onClick={()=>{setError('');setMessage('');setCreateModalOpen(true);}}>＋ Create show</button></div>
+        <section className="prod-panel prod-create-toolbar"><div className="prod-panel-heading"><div><h2>Shows</h2><p>Create a show, schedule its first performance, and configure ticket categories.</p></div><button type="button" className="prod-add-category" onClick={()=>{setError('');setMessage('');setCreateModalOpen(true);}}>＋ Create show</button></div></section>
         {createModalOpen && <>
 <div className="prod-modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!saving&&!posterUploading){setCreateModalOpen(false);setError('');}}}>
           <section className="prod-modal prod-create-modal" role="dialog" aria-modal="true" aria-labelledby="create-show-title">
