@@ -398,3 +398,11 @@
   .prod-managed-show-info{width:100%}
   .prod-managed-show-performance{width:100%}
 }
+
+/* Keep Reports export action inside the production filter container */
+.reports-filters .reports-export-inline{margin-left:auto;align-self:flex-end}
+.reports-filters .reports-export-inline .reports-export-button{width:auto}
+@media(max-width:640px){
+  .reports-filters .reports-export-inline{margin-left:0;width:100%}
+  .reports-filters .reports-export-inline .reports-export-button{width:100%}
+}
