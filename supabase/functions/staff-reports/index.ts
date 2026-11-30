@@ -69,12 +69,41 @@ Deno.serve(async (req: Request) => {
     const performance: any = performanceById.get(ticket.performance_id);
     return performance?.production_id === productionId;
   });
-  const bookingIds = new Set(productionTickets.map(ticket => ticket.booking_id));
-  const tickets = productionTickets.filter(ticket => ["issued", "redeemed"].includes(ticket.status));
-  const payments = (paymentsResult.data ?? []).filter(payment => bookingIds.has(payment.booking_id));
+  // A production report is lifetime ticket sales, not a date-windowed transaction report.
+  // Keep refunded tickets in gross sales, then subtract successful refunds below.
+  const soldTickets = productionTickets.filter(ticket => ["issued", "redeemed", "refunded"].includes(ticket.status));
+  const tickets = soldTickets.filter(ticket => ["issued", "redeemed"].includes(ticket.status));
+  const bookingIds = new Set(soldTickets.map(ticket => ticket.booking_id));
+  const bookingTicketValues = new Map<string, number>();
+  const selectedProductionTicketValues = new Map<string, number>();
+  for (const ticket of soldTickets) {
+    const category: any = categoryById.get(ticket.ticket_category_id);
+    if (!category) continue;
+    const value = Number(category.price);
+    bookingTicketValues.set(ticket.booking_id, (bookingTicketValues.get(ticket.booking_id) ?? 0) + value);
+    const performance: any = performanceById.get(ticket.performance_id);
+    if (performance) selectedProductionTicketValues.set(ticket.booking_id, (selectedProductionTicketValues.get(ticket.booking_id) ?? 0) + value);
+  }
+  const grossTicketSales = soldTickets.reduce((sum, ticket) => {
+    const category: any = categoryById.get(ticket.ticket_category_id);
+    return sum + (category ? Number(category.price) : 0);
+  }, 0);
   const refunds = (refundsResult.data ?? []).filter(refund => bookingIds.has(refund.booking_id));
-  const paymentTotal = payments.reduce((sum, p) => sum + Number(p.amount), 0);
-  const refundTotal = refunds.reduce((sum, r) => sum + Number(r.amount), 0);
+  // When one booking contains tickets for multiple productions, attribute its refund
+  // proportionally by ticket face value rather than assigning the entire refund to each.
+  const refundTotal = refunds.reduce((sum, refund) => {
+    const bookingTotal = bookingTicketValues.get(refund.booking_id) ?? 0;
+    const selectedValue = selectedProductionTicketValues.get(refund.booking_id) ?? 0;
+    const share = productionId && bookingTotal > 0 ? selectedValue / bookingTotal : 1;
+    return sum + Number(refund.amount) * share;
+  }, 0);
+  const payments = (paymentsResult.data ?? []).filter(payment => bookingIds.has(payment.booking_id));
+  const paymentTotal = payments.reduce((sum, payment) => {
+    const bookingTotal = bookingTicketValues.get(payment.booking_id) ?? 0;
+    const selectedValue = selectedProductionTicketValues.get(payment.booking_id) ?? 0;
+    const share = productionId && bookingTotal > 0 ? selectedValue / bookingTotal : 1;
+    return sum + Number(payment.amount) * share;
+  }, 0);
 
   const byProduction = new Map<string, { production_id: string; title: string; tickets_sold: number; ticket_value: number; admissions: number; performances: Map<string, any> }>();
   const byPerformance = new Map<string, { id: string; title: string; starts_at: string; venue_name: string; status: string; tickets_sold: number; ticket_value: number; admissions: number }>();
@@ -153,7 +182,7 @@ Deno.serve(async (req: Request) => {
     actor_user_id: authData.user.id,
     action: "staff_reports_viewed",
     entity_type: "report",
-    details: { production_id: productionId || null, tickets_sold: ticketsSold, paid_revenue: money(paymentTotal) },
+    details: { production_id: productionId || null, tickets_sold: ticketsSold, gross_ticket_sales: money(grossTicketSales), net_ticket_sales: money(grossTicketSales - refundTotal) },
   });
   return json(result);
 });
