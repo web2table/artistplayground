@@ -526,10 +526,10 @@ export default function StaffDashboardPage() {
   return (
     <>
       <main className="staff-main" id="overview">
-        {activeTab === 'overview' && <header className="staff-topbar"><div><p className="staff-eyebrow">MANAGEMENT WORKSPACE</p><h1>Good day{profile?.display_name ? `, ${profile.display_name.split(' ')[0]}` : ''}.</h1><p className="staff-muted">Your operations desk for Artist Playground.</p></div><div className="staff-date">{today}</div></header>}
+        {activeTab === 'overview' && <header className="staff-topbar"><div><p className="staff-eyebrow">MANAGEMENT WORKSPACE</p><h1 className="staff-page-title">Good day{profile?.display_name ? `, ${profile.display_name.split(' ')[0]}` : ''}.</h1><p className="staff-muted">Your operations desk for Artist Playground.</p></div><div className="staff-date">{today}</div></header>}
 
 {activeTab === 'overview' && <section className="staff-section staff-overview" id="overview-dashboard">
-          <div className="section-heading overview-heading"><div><h2>Operations overview</h2><p>A live snapshot of your productions, ticket sales, and upcoming performances.</p></div><button type="button" className="outline-button" onClick={()=>void loadOverview()} disabled={overviewLoading}>{overviewLoading?'Refreshing…':'↻ Refresh'}</button></div>
+          <div className="section-heading overview-heading"><div><h2 className="staff-page-title">Operations overview</h2><p>A live snapshot of your productions, ticket sales, and upcoming performances.</p></div><button type="button" className="outline-button" onClick={()=>void loadOverview()} disabled={overviewLoading}>{overviewLoading?'Refreshing…':'↻ Refresh'}</button></div>
           {overviewError&&<div className="staff-error" role="alert">{overviewError}</div>}
           {overviewLoading && !overview ? (
             <div className="overview-loading">Loading your ticketing overview…</div>
@@ -561,7 +561,7 @@ export default function StaffDashboardPage() {
         </section>}
 
 {activeTab === 'box-office' &&         <section className="staff-section" id="box-office">
-          <div className="section-heading"><div><h2>Box office · Cash sale</h2><p>Record an in-person cash purchase and issue tickets against live inventory.</p></div><button type="button" className="outline-button" onClick={() => void loadBoxOfficeOptions()} disabled={boxOfficeLoading}>{boxOfficeLoading ? 'Loading…' : '↻ Refresh performances'}</button></div>
+          <div className="section-heading"><div><h2 className="staff-page-title">Box office · Cash sale</h2><p>Record an in-person cash purchase and issue tickets against live inventory.</p></div><button type="button" className="outline-button" onClick={() => void loadBoxOfficeOptions()} disabled={boxOfficeLoading}>{boxOfficeLoading ? 'Loading…' : '↻ Refresh performances'}</button></div>
           {boxOfficeError && <div className="staff-error" role="alert">{boxOfficeError}</div>}
           {boxOfficeLoading && <p className="result-muted">Loading published performances…</p>}
           <div className="booking-lookup-panel">
@@ -606,7 +606,7 @@ export default function StaffDashboardPage() {
           </div>
         </section>}
 {activeTab === 'scanner' && <section className="staff-section" id="scanner">
-          <div className="section-heading"><div><h2>Ticket scanner</h2><p>Scan the ticket. Its show and attendee details load automatically before admission is recorded.</p></div></div>
+          <div className="section-heading"><div><h2 className="staff-page-title">Ticket scanner</h2><p>Scan the ticket. Its show and attendee details load automatically before admission is recorded.</p></div></div>
           <div className="booking-lookup-panel">
             <form className="cash-sale-form" onSubmit={submitTicketScan}>
               <div className="scanner-camera"><video ref={videoRef} playsInline muted aria-label="Ticket QR camera preview" />
@@ -636,7 +636,7 @@ export default function StaffDashboardPage() {
         </section>}
 {activeTab === 'reports' && <section className="staff-section" id="reports">
           <div className="section-heading reports-heading">
-            <div><h2>Production &amp; performance reports</h2><p>Track paid revenue, ticket sales, and recorded admissions from actual booking and scanner transactions.</p></div>
+            <div><h2 className="staff-page-title">Production &amp; performance reports</h2><p>Track paid revenue, ticket sales, and recorded admissions from actual booking and scanner transactions.</p></div>
             <div className="reports-heading-actions">
               <button type="button" className="outline-button" onClick={()=>void loadReports()} disabled={reportsLoading}>{reportsLoading?'Refreshing…':'Refresh reports'}</button>
               <button type="button" className="primary-button reports-export-button" onClick={exportReportsToExcel} disabled={!reports || reportsLoading}>↓ Export Excel</button>
@@ -692,7 +692,7 @@ export default function StaffDashboardPage() {
         </section>}
 
         {activeTab === 'refunds' && <section className="staff-section" id="refunds">
-          <div className="section-heading"><div><h2>Refund requests</h2><p>Refunds apply to the entire booking and payment only. Partial ticket refunds are not supported.</p></div><button type="button" className="outline-button" onClick={()=>void loadRefunds()} disabled={refundLoading}>{refundLoading?'Refreshing…':'Refresh'}</button></div>
+          <div className="section-heading"><div><h2 className="staff-page-title">Refund requests</h2><p>Refunds apply to the entire booking and payment only. Partial ticket refunds are not supported.</p></div><button type="button" className="outline-button" onClick={()=>void loadRefunds()} disabled={refundLoading}>{refundLoading?'Refreshing…':'Refresh'}</button></div>
           {refundMessage && <p className="booking-message" role="status">{refundMessage}</p>}
           {bookingResult && <div className="booking-lookup-panel refund-request-panel"><h3>Request a full-booking refund</h3><p className="result-muted">Booking {bookingResult.booking.booking_reference} · {bookingResult.booking.purchaser_name}</p>
             {bookingResult.payments.filter(p=>p.status==='paid').map(p=><div className="refund-payment-option" key={p.id}><span>{p.method.toUpperCase()} · {p.currency} {Number(p.amount).toLocaleString('en-PH',{minimumFractionDigits:2})} · {p.status}</span><button type="button" className="outline-button" disabled={refundLoading||!refundReason.trim()} onClick={()=>void submitRefundRequest(p.id)}>Submit full refund request</button></div>)}
