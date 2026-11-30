@@ -30,7 +30,7 @@ export default function Footer() {
       <div className="footer-bottom">
         <small>© {new Date().getFullYear()} Artist Playground. All rights reserved.</small>
         <small>Performance · Education · Creativity</small>
-        <div className="footer-credit" aria-label="Website developed by Jorel Jr. Somoza"><span>Developed by:</span><img src="https://raw.githubusercontent.com/web2table/joreljrsomoza-resume/main/jrlogo-nobg.png" alt="Jorel Jr. Somoza logo" /></div>
+        <div className="footer-credit" aria-label="Website developed by Jorel Jr. Somoza"><span>Developed by:</span><a href="https://jorel.web2table.io" target="_blank" rel="noopener noreferrer" aria-label="Visit Jorel Jr. Somoza portfolio" title="Visit Jorel Jr. Somoza portfolio"><img src="https://raw.githubusercontent.com/web2table/joreljrsomoza-resume/main/jrlogo-nobg.png" alt="Jorel Jr. Somoza logo" /></a></div>
         <Link className="staff-portal-link" href="/staff/login/">Management Portal</Link>
       </div>
       
