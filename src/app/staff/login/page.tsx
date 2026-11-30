@@ -200,8 +200,8 @@ export default function StaffLoginPage() {
         .staff-auth-back svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
         .staff-auth-back:hover{color:#f5e900;border-color:#f5e900;background:#1a1a1a}
         .staff-auth-back:focus-visible{outline:2px solid #00a8d6;outline-offset:3px}
-        .staff-auth-logo{display:block;width:112px;height:112px;object-fit:contain;margin:0 auto 1.15rem}
-        .staff-auth-panel h1{margin:0 0 .6rem;text-align:center;font-family:Manrope,sans-serif;font-size:2rem;letter-spacing:-.04em}
+        .staff-auth-logo{position:relative;top:-1rem;display:block;width:112px;height:112px;object-fit:contain;margin:0 auto 1.15rem}
+        .staff-auth-panel h1{position:relative;top:-1rem;margin:0 0 .6rem;text-align:center;font-family:Manrope,sans-serif;font-size:2rem;letter-spacing:-.04em}
         .staff-auth-copy{color:#aaa;margin:0 0 1.5rem;text-align:center}
         .staff-auth-error{padding:.75rem;border:1px solid #8b3333;border-radius:.5rem;color:#ffb5b5;font-size:.9rem}
         .staff-auth-form{display:grid;gap:.55rem}
