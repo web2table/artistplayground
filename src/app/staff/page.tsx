@@ -668,10 +668,9 @@ export default function StaffDashboardPage() {
 
         </section>}
 {activeTab === 'audience' && <section className="staff-section" id="audience">
-          <div className="section-heading"><div><h2 className="staff-page-title">Audience monitor</h2><p>Monitor theater attendance by performance and see which ticket holders have entered.</p></div></div>
-          <section className="booking-lookup-panel audience-monitor" aria-label="Live audience monitor">
-            <div className="section-heading audience-monitor-heading"><div><h2 className="staff-page-title">Live audience monitor</h2><p>See who has entered and who is still outside for each performance.</p></div>
-              <button type="button" className="outline-button" onClick={()=>audiencePerformanceId&&void loadAudience(audiencePerformanceId)} disabled={audienceLoading||!audiencePerformanceId}>{audienceLoading?'Refreshing…':'Refresh'}</button></div>
+          <div className="section-heading audience-monitor-heading"><div><h2 className="staff-page-title">Audience monitor</h2><p>See who has entered and who is still outside for each performance.</p></div>
+            <button type="button" className="outline-button" onClick={()=>audiencePerformanceId&&void loadAudience(audiencePerformanceId)} disabled={audienceLoading||!audiencePerformanceId}>{audienceLoading?'Refreshing…':'Refresh'}</button></div>
+          <section className="booking-lookup-panel audience-monitor" aria-label="Audience attendance">
             <label htmlFor="audience-performance">Performance</label>
             <select id="audience-performance" value={audiencePerformanceId} onChange={e=>setAudiencePerformanceId(e.target.value)}>
               <option value="">Select a performance</option>{audiencePerformances.map(item=><option key={item.id} value={item.id}>{item.production_title} · {new Date(item.starts_at).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})} · {item.venue_name}</option>)}
