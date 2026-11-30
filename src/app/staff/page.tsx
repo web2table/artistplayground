@@ -526,7 +526,7 @@ export default function StaffDashboardPage() {
   return (
     <>
       <main className="staff-main" id="overview">
-        <header className="staff-topbar"><div><p className="staff-eyebrow">MANAGEMENT WORKSPACE</p><h1>Good day{profile?.display_name ? `, ${profile.display_name.split(' ')[0]}` : ''}.</h1><p className="staff-muted">Your operations desk for Artist Playground.</p></div><div className="staff-date">{today}</div></header>
+        {activeTab === 'overview' && <header className="staff-topbar"><div><p className="staff-eyebrow">MANAGEMENT WORKSPACE</p><h1>Good day{profile?.display_name ? `, ${profile.display_name.split(' ')[0]}` : ''}.</h1><p className="staff-muted">Your operations desk for Artist Playground.</p></div><div className="staff-date">{today}</div></header>}
 
 {activeTab === 'overview' && <section className="staff-section staff-overview" id="overview-dashboard">
           <div className="section-heading overview-heading"><div><h2>Operations overview</h2><p>A live snapshot of your productions, ticket sales, and upcoming performances.</p></div><button type="button" className="outline-button" onClick={()=>void loadOverview()} disabled={overviewLoading}>{overviewLoading?'Refreshing…':'↻ Refresh'}</button></div>
