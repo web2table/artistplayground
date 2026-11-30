@@ -350,8 +350,14 @@ export default function AdminDashboardPage() {
             <label htmlFor="maintenance-message" style={{display:'block',marginTop:'1.2rem',fontSize:'.75rem',color:'#cbd1d9'}}>Visitor message</label>
             <textarea id="maintenance-message" value={maintenanceMessage} maxLength={300} onChange={event => setMaintenanceMessage(event.target.value)} rows={3} style={{boxSizing:'border-box',width:'100%',marginTop:'.5rem',padding:'.8rem',resize:'vertical',background:'#0b0e12',border:'1px solid #343b45',borderRadius:7,color:'#f4f6f8',font:'inherit',fontSize:'.8rem'}} />
             <div style={{display:'flex',gap:'.7rem',flexWrap:'wrap',marginTop:'1rem'}}>
-              <button type="button" className="primary-button" disabled={maintenanceBusy || maintenanceLoading || maintenanceEnabled} onClick={() => void updateMaintenance(true)}>{maintenanceBusy ? 'Saving…' : 'Enable maintenance mode'}</button>
-              <button type="button" className="outline-button" disabled={maintenanceBusy || maintenanceLoading || !maintenanceEnabled} onClick={() => void updateMaintenance(false)}>{maintenanceBusy ? 'Saving…' : 'Disable maintenance mode'}</button>
+              <button
+                type="button"
+                className="primary-button"
+                disabled={maintenanceBusy || maintenanceLoading}
+                onClick={() => void updateMaintenance(!maintenanceEnabled)}
+              >
+                {maintenanceBusy ? 'Saving…' : maintenanceEnabled ? 'Disable maintenance mode' : 'Enable maintenance mode'}
+              </button>
             </div>
             <p className="table-note">Enabling maintenance affects public website visitors and blocks new ticket checkout attempts. It does not cancel existing bookings or payments already in progress.</p>
           </section>
