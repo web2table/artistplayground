@@ -320,7 +320,7 @@ export default function AdminDashboardPage() {
         </section>}
 
         {activeSection === 'productions' && <section className="admin-overview">
-          {renderPagination('productions', productions.length)}{productionsLoading && !productions.length ? <div className="empty-state">Loading productions…</div> : productionsError ? <div className="notice error" role="alert">{productionsError}</div> : productions.length ? pageItems('productions', productions).map(show => <section className="panel overview-panel" key={show.id}>
+          {productionsLoading && !productions.length ? <div className="empty-state">Loading productions…</div> : productionsError ? <div className="notice error" role="alert">{productionsError}</div> : productions.length ? pageItems('productions', productions).map(show => <section className="panel overview-panel" key={show.id}>
             <div className="panel-heading"><div><h2>{show.title}</h2><p className="muted">{show.slug} · {show.status} · {show.performances.length} performance(s)</p></div><span className={`status ${show.status === 'published' ? 'active' : show.status === 'archived' ? 'inactive' : 'pending'}`}>{show.status}</span></div>
             {show.description && <p className="muted">{show.description}</p>}
             {show.performances.length ? show.performances.map(perf => {
@@ -332,7 +332,7 @@ export default function AdminDashboardPage() {
                 {perf.ticket_categories.length ? <div className="table-wrap"><table><thead><tr><th>CATEGORY</th><th>PRICE</th><th>ALLOCATION</th><th>SOLD</th><th>RESERVED</th><th>AVAILABILITY</th><th>STATUS</th></tr></thead><tbody>{perf.ticket_categories.map(cat => <tr key={cat.id}><td><strong>{cat.name}</strong></td><td>₱{Number(cat.price).toLocaleString('en-PH',{minimumFractionDigits:2})}</td><td>{cat.allocation}</td><td>{cat.sold_count}</td><td>{cat.reserved_count}</td><td>{Math.max(0,cat.allocation-cat.sold_count-cat.reserved_count)}</td><td><span className={`status ${cat.active ? 'active' : 'inactive'}`}>{cat.active ? 'Active' : 'Inactive'}</span></td></tr>)}</tbody></table></div> : <div className="empty-state">No ticket categories configured.</div>}
               </div>;
             }) : <div className="empty-state">No performances scheduled for this production.</div>}
-          </section>) : <div className="empty-state">No productions found.</div>}
+          </section>) : <div className="empty-state">No productions found.</div>}{renderPagination('productions', productions.length)}
         </section>}
 
         {(activeSection === 'payments' || activeSection === 'email') && <section className="admin-overview">
@@ -509,7 +509,7 @@ export default function AdminDashboardPage() {
       </main>
 
       <style>{`
-        .admin-pagination{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.75rem 0;color:#929ba8;font-size:.72rem}
+        .admin-pagination{order:99;display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.75rem 0;color:#929ba8;font-size:.72rem}
         .admin-pagination>div{display:flex;align-items:center;gap:.65rem}
         .admin-pagination button{border:1px solid #155e75;border-radius:6px;background:#10232b;color:#a5f3fc;padding:.42rem .7rem;font:600 .7rem Inter,Arial,sans-serif;cursor:pointer}
         .admin-pagination button:disabled{opacity:.4;cursor:not-allowed}
@@ -539,7 +539,7 @@ export default function AdminDashboardPage() {
         .stat-card,.panel{background:#111419;border:1px solid #282d35;border-radius:12px}
         .stat-card{padding:1.1rem 1.2rem}.stat-card span,.stat-card small{display:block;color:#9ba3ae;font-size:.76rem}.stat-card strong{display:block;font-size:1.8rem;margin:.35rem 0}.stat-card small{font-size:.68rem;color:#727b87}
         .content-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:1.2rem;align-items:start}
-        .overview-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem}.overview-heading h2{font-size:1rem;margin:0}.overview-panel{margin-top:1rem}.production-admin-performance{border-top:1px solid #282d35;margin-top:1rem;padding-top:.4rem}.production-admin-performance table{min-width:720px}.overview-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 0;border-top:1px solid #282d35;font-size:.75rem}.overview-row>div{display:grid;gap:.3rem;min-width:0}.overview-row strong{color:#f4f5f7}.overview-row small,.overview-row>span{color:#929aa6;font-size:.68rem}.overview-row>span{text-align:right}
+        .overview-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1rem}.overview-heading h2{font-size:1rem;margin:0}.overview-panel{margin-top:1rem;display:flex;flex-direction:column}.production-admin-performance{border-top:1px solid #282d35;margin-top:1rem;padding-top:.4rem}.production-admin-performance table{min-width:720px}.overview-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 0;border-top:1px solid #282d35;font-size:.75rem}.overview-row>div{display:grid;gap:.3rem;min-width:0}.overview-row strong{color:#f4f5f7}.overview-row small,.overview-row>span{color:#929aa6;font-size:.68rem}.overview-row>span{text-align:right}
         .panel{padding:1.2rem;min-width:0}.panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;margin-bottom:1.2rem}.panel-heading h2{font-size:1rem;margin:0}.outline-button{background:transparent;border:1px solid #39414b;color:#e3e7ec;border-radius:7px;padding:.55rem .8rem;cursor:pointer;font-size:.75rem}
 
         .admin-role-picker{position:relative;display:inline-block;width:120px;min-width:120px;box-sizing:border-box}
