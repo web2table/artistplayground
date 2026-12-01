@@ -25,7 +25,7 @@ export default function AdminDashboardPage() {
   const [inviteBusy, setInviteBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [noticeType, setNoticeType] = useState<'success' | 'error'>('success');
-  const [activeSection, setActiveSection] = useState<'overview' | 'productions' | 'payments' | 'email' | 'monitoring' | 'security' | 'staff' | 'maintenance'>('overview');
+  const [activeSection, setActiveSection] = useState<'overview' | 'productions' | 'payments' | 'email' | 'monitoring' | 'apiHealth' | 'security' | 'staff' | 'maintenance'>('overview');
   type AdminCategory = { id: string; name: string; price: number; allocation: number; reserved_count: number; sold_count: number; active: boolean };
   type AdminPerformance = { id: string; starts_at: string; venue_name: string; capacity: number; status: string; ticket_categories: AdminCategory[] };
   type AdminProduction = { id: string; slug: string; title: string; description: string | null; status: string; performances: AdminPerformance[] };
@@ -42,6 +42,14 @@ export default function AdminDashboardPage() {
   const [operations, setOperations] = useState<{payments:PaymentRow[];payment_counts_recent:Record<string,number>;email_deliveries:EmailRow[];email_counts_recent:Record<string,number>;webhook_events:WebhookRow[];audit_logs:AuditRow[];ticket_scans:ScanRow[];system_signals:SystemSignals} | null>(null);
   const [operationsLoading, setOperationsLoading] = useState(false);
   const [operationsError, setOperationsError] = useState('');
+  type HealthCheck = { id:number; service_key:string; status:'operational'|'degraded'|'down'; latency_ms:number|null; message:string|null; checked_at:string };
+  type HealthIncident = { id:number; service_key:string; status:'degraded'|'down'|'resolved'; summary:string; started_at:string; resolved_at:string|null; last_notified_at:string|null };
+  const [healthChecks, setHealthChecks] = useState<HealthCheck[]>([]);
+  const [healthLatest, setHealthLatest] = useState<Record<string,HealthCheck>>({});
+  const [healthIncidents, setHealthIncidents] = useState<HealthIncident[]>([]);
+  const [healthLoading, setHealthLoading] = useState(false);
+  const [healthRunning, setHealthRunning] = useState(false);
+  const [healthError, setHealthError] = useState('');
   const [overview, setOverview] = useState<{metrics:{active_productions:number;upcoming_performances:number;tickets_issued:number;pending_bookings:number;paid_revenue:number};upcoming:{id:string;title:string;starts_at:string;venue_name:string;remaining:number}[];recent_bookings:{booking_reference:string;purchaser_name:string;status:string;total_amount:number;currency:string;created_at:string}[]}|null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [overviewError, setOverviewError] = useState('');
@@ -86,6 +94,35 @@ export default function AdminDashboardPage() {
       setOperationsError(error instanceof Error ? error.message : 'Unable to load system operations.');
     } finally { setOperationsLoading(false); }
   }, []);
+
+  const loadHealth = useCallback(async () => {
+    setHealthLoading(true); setHealthError('');
+    try {
+      const supabase = createAdminSupabaseBrowserClient();
+      const { data, error } = await supabase.functions.invoke('api-health-monitor', { body: { action: 'history' } });
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to load API health history.');
+      setHealthChecks(data.checks || []);
+      setHealthLatest(data.latest || {});
+      setHealthIncidents(data.incidents || []);
+    } catch (error) {
+      setHealthError(error instanceof Error ? error.message : 'Unable to load API health history.');
+    } finally { setHealthLoading(false); }
+  }, []);
+
+  async function runHealthCheck() {
+    setHealthRunning(true); setHealthError('');
+    try {
+      const supabase = createAdminSupabaseBrowserClient();
+      const { data, error } = await supabase.functions.invoke('api-health-monitor', { body: { action: 'check' } });
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Unable to run health checks.');
+      await loadHealth();
+      notify('Health checks completed.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to run health checks.';
+      setHealthError(message);
+      notify(message, 'error');
+    } finally { setHealthRunning(false); }
+  }
 
   const loadMaintenance = useCallback(async () => {
     setMaintenanceLoading(true);
@@ -224,6 +261,7 @@ export default function AdminDashboardPage() {
         <button type="button" className={`sidebar-link ${activeSection === 'payments' ? 'active' : ''}`} onClick={() => setActiveSection('payments')}><span>₱</span> Payment monitoring</button>
         <button type="button" className={`sidebar-link ${activeSection === 'email' ? 'active' : ''}`} onClick={() => setActiveSection('email')}><span>✉</span> Email delivery</button>
         <button type="button" className={`sidebar-link ${activeSection === 'monitoring' ? 'active' : ''}`} onClick={() => setActiveSection('monitoring')}><span>⌁</span> System monitoring</button>
+        <button type="button" className={`sidebar-link ${activeSection === 'apiHealth' ? 'active' : ''}`} onClick={() => { setActiveSection('apiHealth'); void loadHealth(); }}><span>◉</span> API Health</button>
         <button type="button" className={`sidebar-link ${activeSection === 'security' ? 'active' : ''}`} onClick={() => { setActiveSection('security'); void Promise.all([loadStaff(), loadOperations()]); }}><span>♧</span> Security & access</button>
         <button type="button" className={`sidebar-link ${activeSection === 'staff' ? 'active' : ''}`} onClick={() => setActiveSection('staff')}><span>♙</span> Management accounts</button>
         <button type="button" className={`sidebar-link ${activeSection === 'maintenance' ? 'active' : ''}`} onClick={() => { setActiveSection('maintenance'); void loadMaintenance(); }}><span>☼</span> Maintenance mode</button>
@@ -320,6 +358,50 @@ export default function AdminDashboardPage() {
               {operations.audit_logs.length ? operations.audit_logs.map(row => <div className="overview-row" key={row.id}><div><strong>{row.action} · {row.entity_type}</strong><small>{row.entity_id || 'No entity reference'} · {JSON.stringify(row.details || {})}</small></div><span>{new Date(row.created_at).toLocaleString()}</span></div>) : <div className="empty-state">No audit activity recorded in the last 30 days.</div>}
             </section>
           </>}
+        </section>}
+
+        {activeSection === 'apiHealth' && <section className="admin-overview">
+          <div className="admin-tab-actions">
+            <button type="button" className="outline-button" disabled={healthLoading || healthRunning} onClick={() => void loadHealth()}>{healthLoading ? 'Refreshing…' : 'Refresh history'}</button>
+            <button type="button" className="outline-button" disabled={healthRunning || healthLoading} onClick={() => void runHealthCheck()}>{healthRunning ? 'Checking services…' : 'Run checks now'}</button>
+          </div>
+          <section className="panel overview-panel">
+            <div className="panel-heading"><div><h2>Service health</h2><p className="muted">Scheduled checks run every 5 minutes. Email alerts go to active System Admin accounts after two consecutive unhealthy checks and again on recovery.</p></div></div>
+            {healthError && <div className="notice error" role="alert">{healthError}</div>}
+            {healthLoading && !healthChecks.length ? <div className="empty-state">Loading health history…</div> : <div className="health-service-grid">
+              {[
+                ['hostinger_website','Hostinger · Next.js website'],
+                ['supabase_database','Supabase · Database'],
+                ['supabase_edge_functions','Supabase · Edge Functions'],
+                ['paymongo','PayMongo · Platform status'],
+                ['resend','Resend · Email platform status'],
+              ].map(([key,label]) => {
+                const item = healthLatest[key];
+                const status = item?.status || 'unknown';
+                const tone = status === 'operational' ? 'active' : status === 'degraded' ? 'pending' : status === 'down' ? 'inactive' : 'pending';
+                return <article className="stat-card health-service-card" key={key}>
+                  <div className="health-service-top"><span>{label}</span><span className={`status ${tone}`}>{status}</span></div>
+                  <strong>{item?.latency_ms != null ? `${item.latency_ms} ms` : '—'}</strong>
+                  <small>{item?.message || 'Waiting for first health check.'}</small>
+                  <small>{item?.checked_at ? `Last checked ${new Date(item.checked_at).toLocaleString()}` : 'No check recorded'}</small>
+                </article>;
+              })}
+            </div>}
+          </section>
+          <section className="panel overview-panel">
+            <div className="panel-heading"><div><h2>Recent incidents</h2><p className="muted">Confirmed service interruptions and recovery events.</p></div></div>
+            {healthIncidents.length ? healthIncidents.map(item => <div className="overview-row" key={item.id}>
+              <div><strong>{item.service_key.replaceAll('_',' ')}</strong><small>{item.summary}</small><small>Started {new Date(item.started_at).toLocaleString()}{item.resolved_at ? ` · Resolved ${new Date(item.resolved_at).toLocaleString()}` : ''}</small></div>
+              <span className={`status ${item.status === 'resolved' ? 'active' : item.status === 'degraded' ? 'pending' : 'inactive'}`}>{item.status}</span>
+            </div>) : <div className="empty-state">No confirmed incidents recorded.</div>}
+          </section>
+          <section className="panel overview-panel">
+            <div className="panel-heading"><div><h2>Recent health checks</h2><p className="muted">Latest recorded service probes.</p></div></div>
+            {healthChecks.length ? healthChecks.slice(0,30).map(item => <div className="overview-row" key={item.id}>
+              <div><strong>{item.service_key.replaceAll('_',' ')}</strong><small>{item.message || 'No additional details'} · {item.latency_ms != null ? `${item.latency_ms} ms` : 'No response time'}</small></div>
+              <span><span className={`status ${item.status === 'operational' ? 'active' : item.status === 'degraded' ? 'pending' : 'inactive'}`}>{item.status}</span> · {new Date(item.checked_at).toLocaleString()}</span>
+            </div>) : <div className="empty-state">No health checks have been recorded yet.</div>}
+          </section>
         </section>}
 
         {activeSection === 'security' && <section className="admin-overview">
@@ -446,13 +528,19 @@ export default function AdminDashboardPage() {
         .admin-role-menu button:hover,.admin-role-menu button.selected{background:#17313b;color:#8ce8ff}
         .admin-role-menu button:focus-visible{outline:1px solid #00c8f5;outline-offset:-1px}
         .table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:680px;text-align:left}th{color:#7f8996;font-size:.62rem;letter-spacing:.1em;font-weight:700;padding:.75rem .65rem;border-bottom:1px solid #2b3038}td{padding:.9rem .65rem;border-bottom:1px solid #242932;font-size:.76rem;color:#cbd1d9}td strong,td small{display:block}td strong{color:#f4f5f7;font-size:.78rem}td small{color:#828c99;margin-top:.3rem;font-size:.68rem}td select{background:#171b21;border:1px solid #343b45;color:#e8ebef;padding:.45rem;border-radius:6px;font-size:.72rem}
-        .status{display:inline-block;border-radius:99px;padding:.35rem .55rem;font-size:.65rem;white-space:nowrap}.status.active{background:#123323;color:#8de0ad}.status.pending{background:#382d13;color:#f2d27b}.status.inactive{background:#30252a;color:#e4a5b1}
+        .health-service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+         .health-service-card{min-width:0}
+         .health-service-top{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+         .health-service-top>span:first-child{color:#cbd1d9;font-size:.76rem}
+         .health-service-card strong{font-size:1.55rem;margin:.8rem 0 .35rem}
+         .health-service-card small{line-height:1.5;overflow-wrap:anywhere}
+         .status{display:inline-block;border-radius:99px;padding:.35rem .55rem;font-size:.65rem;white-space:nowrap}.status.active{background:#123323;color:#8de0ad}.status.pending{background:#382d13;color:#f2d27b}.status.inactive{background:#30252a;color:#e4a5b1}
         .text-action{background:none;border:0;color:#69d3f2;font-size:.72rem;cursor:pointer}.text-action.danger{color:#f19aa4}.text-action:disabled{opacity:.5;cursor:wait}.table-note{color:#727c89;font-size:.68rem;line-height:1.5;margin:1rem 0 0}
         .invite-icon{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:#18313a;color:#68d7f5;font-size:1.3rem}
         .invite-form{display:grid;gap:.55rem}.invite-form label{font-size:.72rem;color:#cbd1d9;margin-top:.45rem}.invite-form input,.invite-form select{width:100%;padding:.75rem .8rem;background:#0b0e12;border:1px solid #343b45;border-radius:7px;color:#f4f6f8;font:inherit;font-size:.78rem}.invite-form input::placeholder{color:#66707d}.primary-button{margin-top:.7rem;padding:.8rem;border:0;border-radius:7px;background:#f5e900;color:#080808;font-weight:800;cursor:pointer}.primary-button:disabled{opacity:.65;cursor:wait}
         .invite-help{border-top:1px solid #2b3038;margin-top:1.3rem;padding-top:1rem}.invite-help strong{font-size:.75rem}.invite-help p{color:#858e9b;font-size:.7rem;line-height:1.55;margin:.45rem 0 0}.empty-state{padding:2rem 1rem;text-align:center;color:#929aa6;font-size:.8rem}
         @media(max-width:1150px){.content-grid{grid-template-columns:1fr}.invite-panel{max-width:none}}
-        @media(max-width:760px){.staff-admin{grid-template-columns:1fr}.admin-sidebar{position:static;height:auto;min-height:0;padding:1rem}.sidebar-brand{padding-bottom:1rem}.sidebar-label,.sidebar-bottom{display:none}.stats{grid-template-columns:1fr}.admin-main{padding:1.5rem 1rem}.page-top{align-items:flex-start}.overview-heading{align-items:flex-start;flex-direction:column}.overview-row{align-items:flex-start;flex-direction:column}.overview-row>span{text-align:left}}
+        @media(max-width:760px){.health-service-grid{grid-template-columns:1fr}.staff-admin{grid-template-columns:1fr}.admin-sidebar{position:static;height:auto;min-height:0;padding:1rem}.sidebar-brand{padding-bottom:1rem}.sidebar-label,.sidebar-bottom{display:none}.stats{grid-template-columns:1fr}.admin-main{padding:1.5rem 1rem}.page-top{align-items:flex-start}.overview-heading{align-items:flex-start;flex-direction:column}.overview-row{align-items:flex-start;flex-direction:column}.overview-row>span{text-align:left}}
       `}</style>
     </div>
   );
