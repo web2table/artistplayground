@@ -117,7 +117,7 @@ export default function AdminDashboardPage() {
       .channel('admin-api-health-live')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'api_health_checks' }, () => { void loadHealth(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'api_health_incidents' }, () => { void loadHealth(); })
-      .subscribe((status) => {
+      .subscribe((status: string) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           setHealthError('Live updates are temporarily unavailable. Reconnecting…');
         }
