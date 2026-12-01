@@ -270,7 +270,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="staff-admin">
       <aside className="admin-sidebar">
-        <div className="sidebar-brand"><img className="admin-brand-logo" src={appPath('/ap.jpg')} alt="Artist Playground logo" /><span>ARTIST PLAYGROUND<small>TICKETING ADMIN</small></span></div>
+        <div className="sidebar-brand"><img className="admin-brand-logo" src={appPath('/ap.jpg')} alt="Artist Playground logo" /><span>ARTIST PLAYGROUND<small>SYSTEM ADMIN</small></span></div>
         <p className="sidebar-label">WORKSPACE</p>
         <button type="button" className={`sidebar-link ${activeSection === 'overview' ? 'active' : ''}`} onClick={() => setActiveSection('overview')}><span>▦</span> Overview</button>
         <button type="button" className={`sidebar-link ${activeSection === 'productions' ? 'active' : ''}`} onClick={() => { setActiveSection('productions'); void loadProductions(); }}><span>▣</span> Production management</button>
