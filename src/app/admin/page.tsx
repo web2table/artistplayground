@@ -109,6 +109,22 @@ export default function AdminDashboardPage() {
     } finally { setHealthLoading(false); }
   }, []);
 
+  useEffect(() => {
+    if (activeSection !== 'apiHealth') return;
+    const supabase = createAdminSupabaseBrowserClient();
+    void loadHealth();
+    const channel = supabase
+      .channel('admin-api-health-live')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'api_health_checks' }, () => { void loadHealth(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'api_health_incidents' }, () => { void loadHealth(); })
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          setHealthError('Live updates are temporarily unavailable. Reconnecting…');
+        }
+      });
+    return () => { void supabase.removeChannel(channel); };
+  }, [activeSection, loadHealth]);
+
   async function runHealthCheck() {
     setHealthRunning(true); setHealthError('');
     try {
@@ -362,11 +378,10 @@ export default function AdminDashboardPage() {
 
         {activeSection === 'apiHealth' && <section className="admin-overview">
           <div className="admin-tab-actions">
-            <button type="button" className="outline-button" disabled={healthLoading || healthRunning} onClick={() => void loadHealth()}>{healthLoading ? 'Refreshing…' : 'Refresh history'}</button>
             <button type="button" className="outline-button" disabled={healthRunning || healthLoading} onClick={() => void runHealthCheck()}>{healthRunning ? 'Checking services…' : 'Run checks now'}</button>
           </div>
           <section className="panel overview-panel">
-            <div className="panel-heading"><div><h2>Service health</h2><p className="muted">Scheduled checks run every 5 minutes. Email alerts go to active System Admin accounts after two consecutive unhealthy checks and again on recovery.</p></div></div>
+            <div className="panel-heading"><div><h2>Service health</h2><p className="muted">Live updates are delivered through Supabase Realtime. Scheduled service checks run every 5 minutes; email alerts go to active System Admin accounts after confirmed outages and recovery.</p></div></div>
             {healthError && <div className="notice error" role="alert">{healthError}</div>}
             {healthLoading && !healthChecks.length ? <div className="empty-state">Loading health history…</div> : <div className="health-service-grid">
               {[
