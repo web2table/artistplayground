@@ -442,7 +442,7 @@ export default function AdminDashboardPage() {
             <div style={{display:'flex',gap:'.7rem',flexWrap:'wrap',marginTop:'1rem'}}>
               <button
                 type="button"
-                className="primary-button"
+                className="management-action-button"
                 disabled={maintenanceBusy || maintenanceLoading}
                 onClick={() => void updateMaintenance(!maintenanceEnabled)}
               >
@@ -490,7 +490,7 @@ export default function AdminDashboardPage() {
               <label htmlFor="display_name">Full name</label><input id="display_name" name="display_name" type="text" maxLength={120} placeholder="Enter full name" required />
               <label htmlFor="email">Email address</label><input id="email" name="email" type="email" maxLength={254} placeholder="name@example.com" required />
               <label htmlFor="role">Account role</label><select id="role" name="role" defaultValue="staff"><option value="staff">Management</option><option value="system_admin">System Admin</option></select>
-              <button className="primary-button" type="submit" disabled={inviteBusy}>{inviteBusy ? 'Sending invitation…' : 'Send invitation'}</button>
+              <button className="management-action-button" type="submit" disabled={inviteBusy}>{inviteBusy ? 'Sending invitation…' : 'Send invitation'}</button>
             </form>
             <div className="invite-help"><strong>Invitation process</strong><p>The team member receives an email link to set their password. Accounts remain pending until the email invitation is accepted.</p></div>
           </section>
@@ -499,6 +499,9 @@ export default function AdminDashboardPage() {
       </main>
 
       <style>{`
+        .management-action-button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:38px;padding:.6rem 1rem;border:1px solid #155e75;border-radius:7px;background:#10232b;color:#a5f3fc;font:600 .75rem Inter,Arial,sans-serif;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+        .management-action-button:hover:not(:disabled){background:#12313b;border-color:#0e7490;color:#cffafe}
+        .management-action-button:disabled{opacity:.55;cursor:not-allowed}
         .staff-admin{min-height:100vh;background:#090a0c;color:#f5f6f8;display:grid;grid-template-columns:248px minmax(0,1fr);font-family:Inter,Arial,sans-serif}
         .admin-sidebar{background:#0e1013;border-right:1px solid #25282e;padding:1.5rem 1rem;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}
         .sidebar-brand{display:flex;align-items:center;gap:.75rem;padding:.4rem .5rem 2.2rem;font-size:.72rem;font-weight:800;letter-spacing:.08em}
