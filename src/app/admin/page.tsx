@@ -238,7 +238,7 @@ export default function AdminDashboardPage() {
         {notice && <div className={noticeType === 'success' ? 'notice success' : 'notice error'} role="status">{notice}</div>}
 
         {activeSection === 'overview' && <section className="admin-overview">
-          <div className="overview-heading"><div><h2>Operations snapshot</h2><p className="muted">Live data from the ticketing system.</p></div><button type="button" className="outline-button" onClick={() => void loadOverview()}>Refresh overview</button></div>
+           <div className="admin-tab-actions"><button type="button" className="outline-button" onClick={() => void loadOverview()}>Refresh overview</button></div>
           {overviewLoading && !overview ? <div className="empty-state">Loading system overview…</div> : overviewError ? <div className="notice error" role="alert">{overviewError}</div> : overview && <>
             <section className="stats">
               <article className="stat-card"><span>Active productions</span><strong>{overview.metrics.active_productions}</strong><small>Published productions</small></article>
@@ -257,7 +257,7 @@ export default function AdminDashboardPage() {
         </section>}
 
         {activeSection === 'productions' && <section className="admin-overview">
-          <div className="overview-heading"><div><h2>Productions and ticket inventory</h2><p className="muted">Central read-only view of shows, schedules, venues and category allocations.</p></div><button type="button" className="outline-button" disabled={productionsLoading} onClick={() => void loadProductions()}>{productionsLoading ? 'Refreshing…' : 'Refresh productions'}</button></div>
+           <div className="admin-tab-actions"><button type="button" className="outline-button" disabled={productionsLoading} onClick={() => void loadProductions()}>{productionsLoading ? 'Refreshing…' : 'Refresh productions'}</button></div>
           {productionsLoading && !productions.length ? <div className="empty-state">Loading productions…</div> : productionsError ? <div className="notice error" role="alert">{productionsError}</div> : productions.length ? productions.map(show => <section className="panel overview-panel" key={show.id}>
             <div className="panel-heading"><div><h2>{show.title}</h2><p className="muted">{show.slug} · {show.status} · {show.performances.length} performance(s)</p></div><span className={`status ${show.status === 'published' ? 'active' : show.status === 'archived' ? 'inactive' : 'pending'}`}>{show.status}</span></div>
             {show.description && <p className="muted">{show.description}</p>}
@@ -274,7 +274,7 @@ export default function AdminDashboardPage() {
         </section>}
 
         {(activeSection === 'payments' || activeSection === 'email') && <section className="admin-overview">
-          <div className="overview-heading"><div><h2>{activeSection === 'payments' ? 'Payment activity' : 'Ticket email activity'}</h2><p className="muted">Operational records from the production database.</p></div><button type="button" className="outline-button" disabled={operationsLoading} onClick={() => void loadOperations()}>{operationsLoading ? 'Refreshing…' : 'Refresh data'}</button></div>
+           <div className="admin-tab-actions"><button type="button" className="outline-button" disabled={operationsLoading} onClick={() => void loadOperations()}>{operationsLoading ? 'Refreshing…' : 'Refresh data'}</button></div>
           {operationsLoading && !operations ? <div className="empty-state">Loading operational records…</div> : operationsError ? <div className="notice error" role="alert">{operationsError}</div> : operations && <>
             {activeSection === 'payments' ? <>
               <section className="stats">
@@ -301,7 +301,7 @@ export default function AdminDashboardPage() {
         </section>}
 
         {activeSection === 'monitoring' && <section className="admin-overview">
-          <div className="overview-heading"><div><h2>Operational health</h2><p className="muted">Database-backed signals, refreshed on demand. These are not live infrastructure probes.</p></div><button type="button" className="outline-button" disabled={operationsLoading} onClick={() => void loadOperations()}>{operationsLoading ? 'Refreshing…' : 'Refresh monitoring'}</button></div>
+           <div className="admin-tab-actions"><button type="button" className="outline-button" disabled={operationsLoading} onClick={() => void loadOperations()}>{operationsLoading ? 'Refreshing…' : 'Refresh monitoring'}</button></div>
           {operationsLoading && !operations ? <div className="empty-state">Loading system signals…</div> : operationsError ? <div className="notice error" role="alert">{operationsError}</div> : operations && <>
             <section className="stats">
               <article className="stat-card"><span>Active management accounts</span><strong>{operations.system_signals.active_staff_accounts}</strong><small>Enabled management profiles</small></article>
@@ -323,7 +323,7 @@ export default function AdminDashboardPage() {
         </section>}
 
         {activeSection === 'security' && <section className="admin-overview">
-          <div className="overview-heading"><div><h2>Access control review</h2><p className="muted">Account status and role assignments from the management directory.</p></div><button type="button" className="outline-button" disabled={loading || operationsLoading} onClick={() => void Promise.all([loadStaff(), loadOperations()])}>Refresh access data</button></div>
+           <div className="admin-tab-actions"><button type="button" className="outline-button" disabled={loading || operationsLoading} onClick={() => void Promise.all([loadStaff(), loadOperations()])}>Refresh access data</button></div>
           <section className="stats">
             <article className="stat-card"><span>Active accounts</span><strong>{staff.filter(member => member.active).length}</strong><small>Currently enabled profiles</small></article>
             <article className="stat-card"><span>System administrators</span><strong>{staff.filter(member => member.active && member.role === 'system_admin').length}</strong><small>Active admin role assignments</small></article>
@@ -339,7 +339,7 @@ export default function AdminDashboardPage() {
         </section>}
 
         {activeSection === 'maintenance' && <section className="admin-overview">
-          <div className="overview-heading"><div><h2>Public website availability</h2><p className="muted">Show the cinematic Artist Playground maintenance page to public visitors.</p></div><button type="button" className="outline-button" disabled={maintenanceLoading} onClick={() => void loadMaintenance()}>{maintenanceLoading ? 'Checking…' : 'Refresh status'}</button></div>
+           <div className="admin-tab-actions"><button type="button" className="outline-button" disabled={maintenanceLoading} onClick={() => void loadMaintenance()}>{maintenanceLoading ? 'Checking…' : 'Refresh status'}</button></div>
           <section className="panel overview-panel">
             {maintenanceError && <div className="notice error" role="alert">{maintenanceError}</div>}
             <div className="panel-heading"><div><h2>Maintenance mode</h2><p className="muted">Management and System Admin workspaces remain accessible when maintenance is enabled.</p></div><span className={'status ' + (maintenanceEnabled ? 'pending' : 'active')}>{maintenanceEnabled ? 'Maintenance enabled' : 'Website online'}</span></div>
@@ -371,7 +371,7 @@ export default function AdminDashboardPage() {
 
         <section className="content-grid">
           <div className="panel staff-panel">
-            <div className="panel-heading"><div><h2>Management accounts</h2><p className="muted">Review account status and access roles.</p></div><button type="button" className="outline-button" onClick={() => { setLoading(true); void loadStaff().catch(e => notify(e.message, 'error')).finally(() => setLoading(false)); }}>Refresh</button></div>
+            <div className="admin-tab-actions"><button type="button" className="outline-button" onClick={() => { setLoading(true); void loadStaff().catch(e => notify(e.message, 'error')).finally(() => setLoading(false)); }}>Refresh</button></div>
             {loading ? <div className="empty-state">Loading management accounts…</div> : staff.length === 0 ? <div className="empty-state">No management accounts found.</div> : (
               <div className="table-wrap"><table><thead><tr><th>TEAM MEMBER</th><th>ROLE</th><th>STATUS</th><th>LAST SIGN IN</th><th>ACTIONS</th></tr></thead><tbody>
                 {staff.map(member => <tr key={member.user_id}>
