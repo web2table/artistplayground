@@ -282,8 +282,9 @@ img { max-width: 100%; display: block; }
         .site-footer .social svg{width:1.75rem;height:1.75rem;display:block;object-fit:contain}
         .site-footer .social svg.tiktok-mark{width:1.75rem;height:1.75rem}
         .site-footer .social:hover, .site-footer .social:focus-visible{transform:translateY(-2px);outline:2px solid var(--ap-blue);outline-offset:3px}
-        .site-footer .footer-bottom{margin-top:1.5rem;padding-top:.75rem;border-top:1px solid var(--ap-border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.75rem;font-size:var(--ap-size-support)}
-        @media(max-width:700px){.site-footer .footer-main{flex-direction:column;gap:1.5rem}.site-footer .follow-block{align-items:flex-start}.site-footer .footer-bottom{flex-direction:column;align-items:flex-start}}
+        .site-footer .footer-bottom{margin-top:1.5rem;padding-top:.75rem;border-top:1px solid var(--ap-border);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;column-gap:1.5rem;row-gap:.75rem;align-items:center;font-size:var(--ap-size-support)}
+        .site-footer .footer-bottom>:nth-child(even){text-align:right;justify-self:end}
+        @media(max-width:700px){.site-footer .footer-main{flex-direction:column;gap:1.5rem}.site-footer .follow-block{align-items:flex-start}.site-footer .footer-bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:.75rem;row-gap:.7rem}.site-footer .footer-bottom>small,.site-footer .footer-bottom>.footer-credit,.site-footer .footer-bottom>.staff-portal-link{font-size:.68rem}}
       
 
 
