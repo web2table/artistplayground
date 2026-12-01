@@ -61,7 +61,7 @@ export default function AdminDashboardPage() {
   const [listPages, setListPages] = useState<Record<string, number>>({});
   const pageSize = 10;
   const currentPage = (key: string) => listPages[key] || 1;
-  const pageItems = <T,>(key: string, items: T[]) => items.slice((currentPage(key) - 1) * pageSize, currentPage(key) * pageSize);
+  const pageItems = <T,>(key: string, items: T[]) => { const page = Math.min(currentPage(key), Math.max(1, Math.ceil(items.length / pageSize))); return items.slice((page - 1) * pageSize, page * pageSize); };
   const renderPagination = (key: string, total: number) => {
     const pages = Math.max(1, Math.ceil(total / pageSize));
     const page = Math.min(currentPage(key), pages);
@@ -368,7 +368,7 @@ export default function AdminDashboardPage() {
               <article className="stat-card"><span>Pending payments</span><strong>{operations.system_signals.pending_payments}</strong><small>Awaiting verification</small></article>
               <article className="stat-card"><span>Failed / bounced emails</span><strong>{operations.system_signals.failed_or_bounced_emails}</strong><small>Recorded delivery failures</small></article>
               <article className="stat-card"><span>Recent ticket scans</span><strong>{operations.system_signals.recent_ticket_scans}</strong><small>Latest 1,000 scan records</small></article>
-              <article className="stat-card"><span>Denied entries</span><strong>{operations.system_signals.denied_entries}</strong><small>Within latest 20 scans</small></article>
+              <article className="stat-card"><span>Denied entries</span><strong>{operations.system_signals.denied_entries}</strong><small>Within latest 1,000 scans</small></article>
             </section>
             <section className="panel overview-panel"><div className="panel-heading"><div><h2>Recent ticket scan activity</h2><p className="muted">Accepted, denied and other recorded scan outcomes.</p></div></div>
               {renderPagination('ticket-scans', operations.ticket_scans.length)}{operations.ticket_scans.length ? pageItems('ticket-scans', operations.ticket_scans).map(row => <div className="overview-row" key={row.id}><div><strong>{row.tickets?.attendees?.full_name || 'Attendee unavailable'} · {row.tickets?.ticket_reference || 'Ticket unavailable'}</strong><small>{row.device_label || 'Unlabelled device'}</small></div><span><span className={`status ${row.scan_result === 'accepted' ? 'active' : row.scan_result === 'denied' ? 'inactive' : 'pending'}`}>{row.scan_result}</span> · {new Date(row.scanned_at).toLocaleString()}</span></div>) : <div className="empty-state">No ticket scans recorded yet.</div>}
