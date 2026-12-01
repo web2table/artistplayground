@@ -83,7 +83,13 @@ async function runChecks(db: ReturnType<typeof createClient>, supabaseUrl: strin
         return { service_key: "supabase_edge_functions", service_name: "Supabase · Edge Functions", status: response.ok ? "operational" : response.status < 500 ? "degraded" : "down", latency_ms: latency, message: `Public ticket catalog returned HTTP ${response.status}.` };
       } catch (error) { return { service_key: "supabase_edge_functions", service_name: "Supabase · Edge Functions", status: "down", latency_ms: null, message: error instanceof Error ? error.message.slice(0, 240) : "Edge Function unreachable." }; }
     })(),
-    statusPageProbe("paymongo", "PayMongo · Platform status", "https://status.paymongo.com/api/v2/status.json"),
+    (async (): Promise<Probe> => {
+      try {
+        const { response, latency } = await timedFetch("https://api.paymongo.com/v1/payment_methods", { method: "GET", headers: { "Accept": "application/json" } });
+        if (response.status === 401 || response.status === 403) return { service_key: "paymongo", service_name: "PayMongo · API connectivity", status: "operational", latency_ms: latency, message: `PayMongo API is reachable; unauthenticated probe was rejected as expected (HTTP ${response.status}). This does not validate account credentials or payment processing.` };
+        return { service_key: "paymongo", service_name: "PayMongo · API connectivity", status: response.status < 400 ? "operational" : response.status < 500 ? "degraded" : "down", latency_ms: latency, message: `PayMongo API returned HTTP ${response.status}.` };
+      } catch (error) { return { service_key: "paymongo", service_name: "PayMongo · API connectivity", status: "down", latency_ms: null, message: error instanceof Error ? error.message.slice(0, 240) : "PayMongo API unreachable." }; }
+    })(),
     statusPageProbe("resend", "Resend · Email platform status", "https://resend-status.com/api/v2/status.json"),
   ]);
   for (const probe of probes) {
