@@ -320,7 +320,7 @@ export default function AdminDashboardPage() {
         </section>}
 
         {activeSection === 'productions' && <section className="admin-overview">
-          {productionsLoading && !productions.length ? <div className="empty-state">Loading productions…</div> : productionsError ? <div className="notice error" role="alert">{productionsError}</div> : productions.length ? pageItems('productions', productions).map(show => <section className="panel overview-panel" key={show.id}>
+          {renderPagination('productions', productions.length)}{productionsLoading && !productions.length ? <div className="empty-state">Loading productions…</div> : productionsError ? <div className="notice error" role="alert">{productionsError}</div> : productions.length ? pageItems('productions', productions).map(show => <section className="panel overview-panel" key={show.id}>
             <div className="panel-heading"><div><h2>{show.title}</h2><p className="muted">{show.slug} · {show.status} · {show.performances.length} performance(s)</p></div><span className={`status ${show.status === 'published' ? 'active' : show.status === 'archived' ? 'inactive' : 'pending'}`}>{show.status}</span></div>
             {show.description && <p className="muted">{show.description}</p>}
             {show.performances.length ? show.performances.map(perf => {
@@ -339,24 +339,24 @@ export default function AdminDashboardPage() {
           {operationsLoading && !operations ? <div className="empty-state">Loading operational records…</div> : operationsError ? <div className="notice error" role="alert">{operationsError}</div> : operations && <>
             {activeSection === 'payments' ? <>
               <section className="stats">
-                {Object.entries(operations.payment_counts_recent).map(([status,count]) => <article className="stat-card" key={status}><span>{status.replaceAll('_',' ')}</span><strong>{count}</strong><small>Latest 12 payment records</small></article>)}
+                {Object.entries(operations.payment_counts_recent).map(([status,count]) => <article className="stat-card" key={status}><span>{status.replaceAll('_',' ')}</span><strong>{count}</strong><small>Latest 1,000 payment records</small></article>)}
               </section>
               <section className="panel overview-panel"><div className="panel-heading"><div><h2>Recent payments</h2><p className="muted">Payment method, provider reference and verification state.</p></div></div>
                 {renderPagination('payments', operations.payments.length)}{operations.payments.length ? <div className="table-wrap"><table><thead><tr><th>BOOKING</th><th>CUSTOMER</th><th>METHOD / PROVIDER</th><th>AMOUNT</th><th>STATUS</th><th>VERIFIED</th><th>CREATED</th></tr></thead><tbody>{pageItems('payments', operations.payments).map(row => <tr key={row.id}><td>{row.bookings?.booking_reference || row.booking_id}</td><td>{row.bookings?.purchaser_name || '—'}</td><td>{row.method} / {row.provider}</td><td>{row.currency} {Number(row.amount).toLocaleString()}</td><td><span className={`status ${row.status === 'paid' ? 'active' : row.status === 'failed' ? 'inactive' : 'pending'}`}>{row.status}</span>{row.failure_reason && <small>{row.failure_reason}</small>}</td><td>{row.verified_at ? new Date(row.verified_at).toLocaleString() : '—'}</td><td>{new Date(row.created_at).toLocaleString()}</td></tr>)}</tbody></table></div> : <div className="empty-state">No payment records found.</div>}
               </section>
               <section className="panel overview-panel"><div className="panel-heading"><div><h2>PayMongo webhook events</h2><p className="muted">Most recently processed payment notifications.</p></div></div>
-                {renderPagination('webhooks', operations.webhook_events.length)}{operations.webhook_events.length ? pageItems('webhooks', operations.webhook_events).map(row => <div className="overview-row" key={row.event_id}><div><strong>{row.event_type}</strong><small>{row.event_id}</small></div><span>{row.livemode ? 'Live mode' : 'Test mode'} · {new Date(row.processed_at).toLocaleString()}</span></div>) : <div className="empty-state">No webhook events recorded.</div>}
+                {renderPagination('webhooks', operations.webhook_events.length)}{renderPagination('monitoring-webhooks', operations.webhook_events.length)}{operations.webhook_events.length ? pageItems('monitoring-webhooks', operations.webhook_events).map(row => <div className="overview-row" key={row.event_id}><div><strong>{row.event_type}</strong><small>{row.event_id}</small></div><span>{row.livemode ? 'Live mode' : 'Test mode'} · {new Date(row.processed_at).toLocaleString()}</span></div>) : <div className="empty-state">No webhook events recorded.</div>}
               </section>
             </> : <>
               <section className="stats">
-                {Object.entries(operations.email_counts_recent).map(([status,count]) => <article className="stat-card" key={status}><span>{status.replaceAll('_',' ')}</span><strong>{count}</strong><small>Latest 12 delivery attempts</small></article>)}
+                {Object.entries(operations.email_counts_recent).map(([status,count]) => <article className="stat-card" key={status}><span>{status.replaceAll('_',' ')}</span><strong>{count}</strong><small>Latest 1,000 delivery attempts</small></article>)}
               </section>
               <section className="panel overview-panel"><div className="panel-heading"><div><h2>Recent email deliveries</h2><p className="muted">Delivery status from the email provider callback and send process.</p></div></div>
                 {renderPagination('email-deliveries', operations.email_deliveries.length)}{operations.email_deliveries.length ? <div className="table-wrap"><table><thead><tr><th>BOOKING</th><th>RECIPIENT</th><th>PROVIDER</th><th>ATTEMPT</th><th>STATUS</th><th>SENT</th><th>CREATED</th></tr></thead><tbody>{pageItems('email-deliveries', operations.email_deliveries).map(row => <tr key={row.id}><td>{row.bookings?.booking_reference || row.booking_id}</td><td>{row.recipient_email}</td><td>{row.provider}</td><td>{row.attempt_number}</td><td><span className={`status ${row.status === 'delivered' || row.status === 'sent' ? 'active' : row.status === 'failed' || row.status === 'bounced' ? 'inactive' : 'pending'}`}>{row.status}</span>{row.error_message && <small>{row.error_message}</small>}</td><td>{row.sent_at ? new Date(row.sent_at).toLocaleString() : '—'}</td><td>{new Date(row.created_at).toLocaleString()}</td></tr>)}</tbody></table></div> : <div className="empty-state">No email delivery records found.</div>}
               </section>
             </>}
             <section className="panel overview-panel"><div className="panel-heading"><div><h2>Recent administrative activity</h2><p className="muted">Audit log entries from the last 30 days.</p></div></div>
-              {renderPagination('audit-logs', operations.audit_logs.length)}{operations.audit_logs.length ? pageItems('audit-logs', operations.audit_logs).map(row => <div className="overview-row" key={row.id}><div><strong>{row.action} · {row.entity_type}</strong><small>{row.entity_id || 'No entity reference'} · {JSON.stringify(row.details || {})}</small></div><span>{new Date(row.created_at).toLocaleString()}</span></div>) : <div className="empty-state">No audit activity recorded in the last 30 days.</div>}
+              {renderPagination('audit-logs', operations.audit_logs.length)}{renderPagination('monitoring-audit', operations.audit_logs.length)}{operations.audit_logs.length ? pageItems('monitoring-audit', operations.audit_logs).map(row => <div className="overview-row" key={row.id}><div><strong>{row.action} · {row.entity_type}</strong><small>{row.entity_id || 'No entity reference'} · {JSON.stringify(row.details || {})}</small></div><span>{new Date(row.created_at).toLocaleString()}</span></div>) : <div className="empty-state">No audit activity recorded in the last 30 days.</div>}
             </section>
           </>}
         </section>}
@@ -367,7 +367,7 @@ export default function AdminDashboardPage() {
               <article className="stat-card"><span>Active management accounts</span><strong>{operations.system_signals.active_staff_accounts}</strong><small>Enabled management profiles</small></article>
               <article className="stat-card"><span>Pending payments</span><strong>{operations.system_signals.pending_payments}</strong><small>Awaiting verification</small></article>
               <article className="stat-card"><span>Failed / bounced emails</span><strong>{operations.system_signals.failed_or_bounced_emails}</strong><small>Recorded delivery failures</small></article>
-              <article className="stat-card"><span>Recent ticket scans</span><strong>{operations.system_signals.recent_ticket_scans}</strong><small>Latest 20 scan records</small></article>
+              <article className="stat-card"><span>Recent ticket scans</span><strong>{operations.system_signals.recent_ticket_scans}</strong><small>Latest 1,000 scan records</small></article>
               <article className="stat-card"><span>Denied entries</span><strong>{operations.system_signals.denied_entries}</strong><small>Within latest 20 scans</small></article>
             </section>
             <section className="panel overview-panel"><div className="panel-heading"><div><h2>Recent ticket scan activity</h2><p className="muted">Accepted, denied and other recorded scan outcomes.</p></div></div>
@@ -436,7 +436,7 @@ export default function AdminDashboardPage() {
             <p className="table-note">The system requires at least one active System Admin. Role and account changes are performed through the protected Management Accounts workflow.</p>
           </section>
           <section className="panel overview-panel"><div className="panel-heading"><div><h2>Recent access-related audit events</h2><p className="muted">Audit records from the last 30 days. Only events actually written to the audit log appear here.</p></div></div>
-            {operationsLoading && !operations ? <div className="empty-state">Loading audit events…</div> : operationsError ? <div className="notice error" role="alert">{operationsError}</div> : operations && operations.audit_logs.filter(row => /staff|role|access|admin|invitation|account/i.test(row.action + ' ' + row.entity_type)).length ? operations.audit_logs.filter(row => /staff|role|access|admin|invitation|account/i.test(row.action + ' ' + row.entity_type)).map(row => <div className="overview-row" key={row.id}><div><strong>{row.action} · {row.entity_type}</strong><small>{row.entity_id || 'No entity reference'} · {JSON.stringify(row.details || {})}</small></div><span>{new Date(row.created_at).toLocaleString()}</span></div>) : <div className="empty-state">No access-related audit events found in the available 30-day audit window.</div>}
+            {operationsLoading && !operations ? <div className="empty-state">Loading audit events…</div> : operationsError ? <div className="notice error" role="alert">{operationsError}</div> : operations && operations.audit_logs.filter(row => /staff|role|access|admin|invitation|account/i.test(row.action + ' ' + row.entity_type)).length ? <>{renderPagination('security-audit', operations.audit_logs.filter(row => /staff|role|access|admin|invitation|account/i.test(row.action + ' ' + row.entity_type)).length)}{pageItems('security-audit', operations.audit_logs.filter(row => /staff|role|access|admin|invitation|account/i.test(row.action + ' ' + row.entity_type))).map(row => <div className="overview-row" key={row.id}><div><strong>{row.action} · {row.entity_type}</strong><small>{row.entity_id || 'No entity reference'} · {JSON.stringify(row.details || {})}</small></div><span>{new Date(row.created_at).toLocaleString()}</span></div>)}</> : <div className="empty-state">No access-related audit events found in the available 30-day audit window.</div>}
           </section>
         </section>}
 
@@ -472,7 +472,7 @@ export default function AdminDashboardPage() {
 
         <section className="content-grid">
           <div className="panel staff-panel">
-            {loading ? <div className="empty-state">Loading management accounts…</div> : staff.length === 0 ? <div className="empty-state">No management accounts found.</div> : (
+            {renderPagination('accounts', staff.length)}{loading ? <div className="empty-state">Loading management accounts…</div> : staff.length === 0 ? <div className="empty-state">No management accounts found.</div> : (
               <div className="table-wrap"><table><thead><tr><th>TEAM MEMBER</th><th>ROLE</th><th>STATUS</th><th>LAST SIGN IN</th><th>ACTIONS</th></tr></thead><tbody>
                 {pageItems('accounts', staff).map(member => <tr key={member.user_id}>
                   <td><strong>{member.display_name}</strong><small>{member.email}</small></td>
